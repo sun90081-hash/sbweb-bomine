@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>봄이네 실버 외국어 배움터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for cute icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Confetti for rewards -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Gowun Dodum', 'Inter', sans-serif;
+            background-color: #FAF6F0; /* 따뜻한 아이보리 색상 */
+            color: #2C2C2C;
+            user-select: none;
+        }
+
+        /* 큰 글씨 모드 조절용 클래스 */
+        .size-normal { font-size: 1.1rem; }
+        .size-large { font-size: 1.4rem; }
+        .size-xlarge { font-size: 1.7rem; }
+
+        .btn-large {
+            padding: 1.25rem 2rem;
+            border-radius: 1.5rem;
+        }
+
+        /* 부드러운 애니메이션 효과 */
+        .bubble {
+            position: relative;
+            background: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .bubble::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border: 20px solid transparent;
+            border-top-color: #ffffff;
+            border-bottom: 0;
+            border-left: 0;
+            margin-left: -10px;
+            margin-bottom: -20px;
+        }
+
+        @keyframes bounce-gentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .bouncing-avatar {
+            animation: bounce-gentle 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-gray-800">
+
+    <!-- 상단 도우미 바 (글자 크기 및 볼륨 설정) -->
+    <header class="bg-amber-100 border-b border-amber-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 로고 및 홈버튼 -->
+            <button onclick="goHome()" class="flex items-center gap-2 text-amber-900 font-bold text-xl md:text-2xl focus:outline-none">
+                <span class="text-3xl">🌸</span>
+                <span>봄이네 배움터</span>
+            </button>
+
+            <!-- 실버 접근성 컨트롤러 -->
+            <div class="flex items-center gap-3">
+                <!-- 글씨 크기 조절기 -->
+                <div class="bg-white rounded-full px-3 py-1 flex items-center border border-amber-300 shadow-inner">
+                    <span class="text-sm mr-2 font-semibold text-amber-800">글씨 크기:</span>
+                    <button onclick="changeFontSize('normal')" id="fs-normal" class="px-3 py-1 text-sm rounded-full font-bold bg-amber-500 text-white transition-all mr-1">보통</button>
+                    <button onclick="changeFontSize('large')" id="fs-large" class="px-3 py-1 text-sm rounded-full font-bold hover:bg-amber-200 text-amber-900 transition-all mr-1">크게</button>
+                    <button onclick="changeFontSize('xlarge')" id="fs-xlarge" class="px-3 py-1 text-sm rounded-full font-bold hover:bg-amber-200 text-amber-900 transition-all">아주크게</button>
+                </div>
+
+                <!-- 느린 발음 모드 토글 -->
+                <button onclick="toggleSlowSpeech()" id="slow-speech-btn" class="bg-emerald-600 text-white rounded-full px-4 py-1.5 font-bold shadow-md hover:bg-emerald-700 flex items-center gap-1 transition-all">
+                    <span id="slow-speech-indicator">🐢</span> 천천히 듣기 켬
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl w-full mx-auto p-4 flex flex-col justify-between" id="app-content">
+        
+        <!-- 1. 메인 홈 화면 (이름 입력 및 코스 선택) -->
+        <section id="screen-home" class="my-auto py-6 flex flex-col items-center">
+            <!-- 봄이 아바타의 말상자 -->
+            <div class="w-full max-w-xl mb-6">
+                <div class="bubble p-6 mb-6 text-center border-2 border-amber-200">
+                    <h2 class="text-2xl md:text-3xl font-extrabold text-amber-900 mb-2" id="home-greeting">
+                        "반갑습니다! 오늘 공부를 함께할 손녀 아바타 봄이에요!"
+                    </h2>
+                    <p class="text-gray-700 leading-relaxed font-medium" id="home-sub">
+                        시간 제한도 없고 정답을 틀려도 괜찮으니 편안하게 한 판 놀아볼까요? 성함을 입력하고 시작해봐요!
+                    </p>
+                </div>
+                
+                <!-- 봄이 아바타 이미지 (SVG 코지 스타일) -->
+                <div class="flex justify-center mb-6 bouncing-avatar">
+                    <div class="relative">
+                        <svg class="w-28 h-28" viewBox="0 0 120 120">
+                            <!-- 봄이 얼굴 -->
+                            <circle cx="60" cy="60" r="45" fill="#FFE5D9" stroke="#E07A5F" stroke-width="4"/>
+                            <!-- 머리칼 -->
+                            <path d="M20 55 C 20 20, 100 20, 100 55 C 95 35, 25 35, 20 55 Z" fill="#4A3B32"/>
+                            <!-- 귀여운 리본 -->
+                            <circle cx="90" cy="30" r="10" fill="#FFB5A7"/>
+                            <circle cx="100" cy="35" r="7" fill="#FFCAD4"/>
+                            <!-- 눈썹과 웃는 눈 -->
+                            <path d="M38 52 Q 45 47 52 52" stroke="#4A3B32" stroke-width="3" fill="none"/>
+                            <path d="M68 52 Q 75 47 82 52" stroke="#4A3B32" stroke-width="3" fill="none"/>
+                            <circle cx="45" cy="62" r="5" fill="#4A3B32"/>
+                            <circle cx="75" cy="62" r="5" fill="#4A3B32"/>
+                            <!-- 볼터치 -->
+                            <circle cx="35" cy="70" r="8" fill="#FFB5A7" opacity="0.6"/>
+                            <circle cx="85" cy="70" r="8" fill="#FFB5A7" opacity="0.6"/>
+                            <!-- 밝게 웃는 입 -->
+                            <path d="M50 78 Q 60 88 70 78" stroke="#4A3B32" stroke-width="3" fill="none"/>
+                        </svg>
+                        <span class="absolute -top-2 -right-2 bg-yellow-400 text-amber-950 font-bold px-3 py-1 rounded-full text-xs shadow">말벗 '봄이'</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 어르신 이름 입력 -->
+            <div class="w-full max-w-md bg-white rounded-2xl p-6 shadow-md border border-amber-100 mb-8">
+                <label class="block text-amber-900 font-bold mb-2 text-center text-lg">어르신의 고운 성함을 알려주세요</label>
+                <div class="flex gap-2">
+                    <input type="text" id="user-name-input" value="김영희" class="flex-grow border-2 border-amber-300 rounded-xl px-4 py-3 text-center font-bold text-xl focus:border-amber-500 focus:outline-none" placeholder="김영희">
+                    <button onclick="saveName()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all">확인</button>
+                </div>
+                <p class="text-xs text-gray-500 text-center mt-2">※ 입력하신 이름으로 자랑스러운 수료 상장을 드려요!</p>
+            </div>
+
+            <!-- 코스 선택 목록 -->
+            <div class="w-full max-w-2xl grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button onclick="startWordGame('english')" class="bg-gradient-to-r from-orange-400 to-amber-500 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all text-left flex items-center justify-between">
+                    <div>
+                        <div class="text-3xl mb-2">🇺🇸 영어 배움터</div>
+                        <p class="font-bold text-lg opacity-90">기초 단어와 친절한 첫 대화</p>
+                    </div>
+                    <span class="text-4xl">➔</span>
+                </button>
+                <button onclick="startWordGame('japanese')" class="bg-gradient-to-r from-teal-500 to-emerald-600 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all text-left flex items-center justify-between">
+                    <div>
+                        <div class="text-3xl mb-2">🇯🇵 일본어 배움터</div>
+                        <p class="font-bold text-lg opacity-90">이웃나라 친근한 여행 첫걸음</p>
+                    </div>
+                    <span class="text-4xl">➔</span>
+                </button>
+            </div>
+
+            <!-- 마이 상장 가기 버튼 -->
+            <button onclick="showCertificates()" class="mt-8 bg-white border-2 border-amber-300 text-amber-950 font-bold px-6 py-3 rounded-full hover:bg-amber-50 transition-all shadow-md flex items-center gap-2">
+                🏆 <span id="cert-btn-text">김영희 어르신의 상장 보관함</span>
+            </button>
+        </section>
+
+        <!-- 2. 단어 퀴즈 화면 -->
+        <section id="screen-word" class="hidden flex-col">
+            <!-- 퀴즈 상단 네비게이션 -->
+            <div class="flex items-center justify-between mb-4 bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
+                <button onclick="goHome()" class="text-gray-600 font-bold hover:text-amber-800 transition-all flex items-center gap-1">
+                    <i class="fa-solid fa-house"></i> 처음으로
+                </button>
+                <!-- 점수/진행률 표시 -->
+                <div class="flex items-center gap-3">
+                    <span class="font-bold text-amber-900" id="quiz-progress-text">1번째 공부 (총 4단계)</span>
+                    <div class="w-32 bg-gray-200 h-3 rounded-full overflow-hidden">
+                        <div id="quiz-progress-bar" class="bg-amber-500 h-full transition-all" style="width: 25%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 아바타 봄이의 실시간 응원 메시지 -->
+            <div class="bubble p-5 mb-6 border-2 border-amber-200 flex items-center gap-4">
+                <div class="w-16 h-16 flex-shrink-0">
+                    <!-- 미니 봄이 아이콘 -->
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <circle cx="60" cy="60" r="45" fill="#FFE5D9" stroke="#E07A5F" stroke-width="4"/>
+                        <path d="M20 55 C 20 20, 100 20, 100 55 C 95 35, 25 35, 20 55 Z" fill="#4A3B32"/>
+                        <path d="M38 52 Q 45 47 52 52" stroke="#4A3B32" stroke-width="3" fill="none"/>
+                        <path d="M68 52 Q 75 47 82 52" stroke="#4A3B32" stroke-width="3" fill="none"/>
+                        <circle cx="45" cy="62" r="5" fill="#4A3B32"/>
+                        <circle cx="75" cy="62" r="5" fill="#4A3B32"/>
+                        <path d="M50 78 Q 60 88 70 78" stroke="#4A3B32" stroke-width="3" fill="none"/>
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="font-bold text-amber-950" id="bomi-support-title">봄이의 도움말</h4>
+                    <p class="text-gray-700 text-sm md:text-base leading-relaxed" id="bomi-support-text">큰 소리로 따라 부르듯이 말씀해보세요!</p>
+                </div>
+            </div>
+
+            <!-- 메인 카드 (외국어 노출 카드) -->
+            <div class="bg-white rounded-3xl p-8 shadow-md border-2 border-amber-200 text-center mb-6 flex flex-col items-center justify-center min-h-[300px]">
+                <span id="quiz-emoji" class="text-7xl md:text-8xl mb-4 block">🍎</span>
+                <span id="quiz-korean" class="text-gray-500 font-bold text-xl md:text-2xl mb-1">사과</span>
+                
+                <!-- 외국어 텍스트와 큰 발음 듣기 -->
+                <div class="my-4">
+                    <h2 id="quiz-foreign" class="text-4xl md:text-6xl font-extrabold text-amber-900 tracking-wide">APPLE</h2>
+                    <p id="quiz-pronounce" class="text-lg md:text-2xl font-bold text-emerald-600 mt-2">[애-플]</p>
+                </div>
+
+                <!-- 발음 듣기 버튼들 -->
+                <div class="flex flex-wrap justify-center gap-3 mt-4">
+                    <button onclick="playLocalSpeech()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-full shadow-md flex items-center gap-2 transition-all text-lg">
+                        <i class="fa-solid fa-volume-high"></i> 발음 듣기
+                    </button>
+                    <!-- Gemini AI 오디오 전용 스피커 -->
+                    <button onclick="playAiSpeech()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-full shadow-md flex items-center gap-2 transition-all text-lg">
+                        ✨ <span id="ai-voice-label">AI 할머니 맞춤 발음</span>
+                    </button>
+                </div>
+                <p class="text-xs text-gray-400 mt-3">※ 'AI 발음'을 누르면 푸근하고 명확한 맞춤 원어민 목소리가 나옵니다.</p>
+            </div>
+
+            <!-- 사지선다 정답 맞추기 또는 따라 말하기 안내 -->
+            <div class="bg-amber-50 p-6 rounded-2xl border border-amber-200 mb-6 text-center">
+                <p class="font-bold text-amber-950 mb-4 text-xl" id="quiz-instruction">어르신, 이 단어의 알맞은 뜻을 골라보세요!</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="quiz-choices-container">
+                    <!-- 버튼들이 동적으로 추가됩니다 -->
+                </div>
+            </div>
+
+            <!-- 다음 단어로 넘어가기 (틀려도 괜찮고 통과할 수 있음) -->
+            <div class="flex justify-between items-center mt-2">
+                <p class="text-gray-500 font-bold"><i class="fa-solid fa-circle-info"></i> 모르는 문제는 그냥 넘어가도 괜찮습니다!</p>
+                <button onclick="skipQuestion()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold px-6 py-3 rounded-xl transition-all">
+                    건너뛰기 <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. 실전 대화/상황 연습 코스 -->
+        <section id="screen-dialogue" class="hidden flex-col">
+            <div class="flex items-center justify-between mb-4 bg-white p-3 rounded-xl border border-gray-100">
+                <button onclick="goHome()" class="text-gray-600 font-bold hover:text-amber-800 transition-all flex items-center gap-1">
+                    <i class="fa-solid fa-house"></i> 처음으로
+                </button>
+                <span class="font-bold text-emerald-800" id="dialogue-title">실전 상황 극장</span>
+            </div>
+
+            <!-- 상황 연출 일러스트 영역 (이모지 & 설명) -->
+            <div class="bg-gradient-to-r from-teal-50 to-emerald-50 rounded-2xl p-6 border border-emerald-100 mb-6 text-center">
+                <div class="text-6xl mb-3" id="dialogue-scene-emoji">☕</div>
+                <h3 class="text-2xl font-bold text-emerald-950 mb-1" id="dialogue-scene-name">외국 카페에서 커피 주문하기</h3>
+                <p class="text-gray-600" id="dialogue-scene-desc">실제 여행 가셨을 때 당당히 말씀하실 수 있는 문장입니다!</p>
+            </div>
+
+            <!-- 말상자 대화식 영역 -->
+            <div class="space-y-4 mb-6">
+                <!-- 상대방 대사 -->
+                <div class="flex gap-3">
+                    <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-2xl border border-gray-200">🤵</div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 max-w-lg">
+                        <span class="text-xs text-gray-500 block">현지 점원</span>
+                        <p class="font-bold text-lg text-gray-800" id="dialogue-partner-line">"Hello, what can I get for you?"</p>
+                        <p class="text-sm text-emerald-600 font-bold" id="dialogue-partner-line-ko">(무엇을 도와드릴까요?)</p>
+                    </div>
+                </div>
+
+                <!-- 어르신 대사 -->
+                <div class="flex gap-3 justify-end">
+                    <div class="bg-amber-100 p-5 rounded-2xl shadow-sm border border-amber-200 max-w-lg text-right">
+                        <span class="text-xs text-amber-800 block">어르신의 답변</span>
+                        <h4 class="font-extrabold text-2xl text-amber-950 my-1" id="dialogue-my-line">"Coffee, please!"</h4>
+                        <p class="text-lg font-bold text-emerald-700" id="dialogue-my-line-ko">[커피, 플리즈! / 커피 좀 주세요!]</p>
+                        
+                        <div class="flex justify-end gap-2 mt-3">
+                            <button onclick="playLocalSpeechCustom(document.getElementById('dialogue-my-line').innerText)" class="bg-amber-500 text-white font-bold px-4 py-2 rounded-lg text-sm flex items-center gap-1">
+                                <i class="fa-solid fa-volume-high"></i> 들어보기
+                            </button>
+                            <button onclick="playAiSpeechCustom(document.getElementById('dialogue-my-line').innerText, '아주 우아하고 정중한 영어 발음')" class="bg-indigo-600 text-white font-bold px-4 py-2 rounded-lg text-sm flex items-center gap-1">
+                                ✨ 인공지능 발음
+                            </button>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 bg-amber-400 rounded-full flex items-center justify-center shadow-sm text-2xl">👵</div>
+                </div>
+            </div>
+
+            <!-- 발음 따라하기 자가 평가 -->
+            <div class="bg-white p-6 rounded-2xl border-2 border-amber-200 text-center">
+                <h4 class="font-bold text-amber-950 mb-3 text-lg">어르신, 발음하며 따라해 보셨나요?</h4>
+                <div class="flex justify-center gap-4">
+                    <button onclick="dialogueCompleteStep(false)" class="bg-red-100 hover:bg-red-200 text-red-800 font-bold px-6 py-3 rounded-xl transition-all">
+                        🤔 어려워요, 다시 들어볼래요
+                    </button>
+                    <button onclick="dialogueCompleteStep(true)" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-8 py-3 rounded-xl shadow-md transition-all text-lg">
+                        👍 자신 있게 따라했어요!
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 자랑스러운 수료 상장 화면 -->
+        <section id="screen-certificates" class="hidden flex-col items-center">
+            <!-- 봄이 축하 메시지 -->
+            <div class="text-center my-4">
+                <h2 class="text-3xl font-extrabold text-amber-900 mb-2">🎉 장하십니다! 수료 성공!</h2>
+                <p class="text-gray-700 font-medium">열심히 공부하신 어르신을 위해 봄이가 정성껏 상장을 준비했어요.</p>
+            </div>
+
+            <!-- 상장 실물 프레임 -->
+            <div class="w-full max-w-xl bg-white border-[12px] border-amber-500 p-8 md:p-12 shadow-2xl rounded-xl relative my-6 text-center bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-50 via-white to-white">
+                <!-- 금빛 장식 모서리 -->
+                <div class="absolute top-2 left-2 text-3xl text-amber-500">⚜️</div>
+                <div class="absolute top-2 right-2 text-3xl text-amber-500">⚜️</div>
+                <div class="absolute bottom-2 left-2 text-3xl text-amber-500">⚜️</div>
+                <div class="absolute bottom-2 right-2 text-3xl text-amber-500">⚜️</div>
+
+                <h1 class="font-extrabold text-4xl md:text-5xl text-amber-900 tracking-widest mb-6">수 료 상 장</h1>
+                
+                <div class="my-8 text-left space-y-4 text-gray-800 font-semibold size-large">
+                    <p class="text-xl">성 명: <span id="cert-user-name" class="underline underline-offset-4 decoration-amber-500 font-black text-2xl">김영희</span> 어르신</p>
+                    <p class="text-xl">학습 과목: <span id="cert-subject" class="font-bold text-amber-700">기초 영어 코스</span></p>
+                    
+                    <div class="pt-4 leading-relaxed text-gray-700 font-medium text-base md:text-lg">
+                        &nbsp;&nbsp;위 어르신은 포기하지 않는 뜨거운 열정과 배움에 대한 고귀한 정신으로, 봄이네 실버 외국어 배움터의 모든 과정을 우수한 성적으로 이수하셨기에 이 자랑스러운 상장을 수여합니다.
+                    </div>
+                </div>
+
+                <div class="mt-12">
+                    <p class="text-gray-500 font-bold" id="cert-date">2026년 6월 12일</p>
+                    <h3 class="text-2xl font-bold text-amber-900 mt-2">봄이네 배움터 훈장 아바타 봄이 올림</h3>
+                </div>
+
+                <!-- 황금 직인 인장 -->
+                <div class="absolute bottom-8 right-8 w-16 h-16 rounded-full border-4 border-red-500 flex items-center justify-center text-red-500 font-bold text-sm transform rotate-12 bg-red-50 opacity-90 shadow">
+                    봄이네<br>도장
+                </div>
+            </div>
+
+            <!-- 작업 및 복사 기능 -->
+            <div class="flex flex-wrap justify-center gap-3 w-full max-w-xl">
+                <button onclick="captureCertificate()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-3 rounded-xl shadow-md flex items-center gap-2 transition-all">
+                    📸 앨범에 저장하기 (화면 캡처 안내)
+                </button>
+                <button onclick="goHome()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all">
+                    처음으로 가기
+                </button>
+            </div>
+            
+            <div class="mt-4 text-center text-gray-500 text-sm max-w-md">
+                💡 <span class="font-bold text-amber-800">화면 캡처 방법:</span> 스마트폰의 "전원 버튼"과 "소리 줄임 버튼"을 동시에 누르시면 평생 간직할 상장 사진이 저장됩니다! 자녀분들이나 손주분들께 꼭 자랑해보세요!
+            </div>
+        </section>
+
+        <!-- 모달 팝업 알림 (alert 대신 사용하는 어르신용 팝업) -->
+        <div id="custom-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-md w-full border-4 border-amber-300 shadow-2xl text-center">
+                <span id="modal-emoji" class="text-6xl mb-4 block">💖</span>
+                <h3 id="modal-title" class="text-2xl font-bold text-amber-950 mb-2">안내 말씀</h3>
+                <p id="modal-message" class="text-gray-700 font-medium size-large mb-6">여기에 메시지가 표시됩니다.</p>
+                <button onclick="closeModal()" id="modal-btn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-8 py-3 rounded-full text-lg shadow-md w-full transition-all">
+                    확인하였습니다
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // 전역 상태 변수들
+        let state = {
+            userName: "김영희",
+            fontSize: "large", // default is cozy large
+            slowSpeech: true,
+            selectedLanguage: "english",
+            currentCategory: "word", // "word" or "dialogue"
+            currentIndex: 0,
+            score: 0,
+            completedCourses: [],
+            isPlayingAudio: false
+        };
+
+        // 실버 세대용 배움 데이터 (영어 & 일본어)
+        const learningData = {
+            english: {
+                words: [
+                    {
+                        emoji: "🍎",
+                        korean: "사과",
+                        foreign: "Apple",
+                        pronounce: "애-플",
+                        choices: ["사과", "딸기", "수박", "참외"],
+                        support: "아침에 먹으면 보약이라는 빨간 '사과'입니다! 손주와 영어로 말해볼까요?"
+                    },
+                    {
+                        emoji: "☕",
+                        korean: "커피",
+                        foreign: "Coffee",
+                        pronounce: "커-피",
+                        choices: ["둥굴레차", "식혜", "커피", "보리차"],
+                        support: "미국인들도 좋아하는 따뜻하고 쌉싸름한 '커피'입니다. 발음도 거의 비슷하죠?"
+                    },
+                    {
+                        emoji: "🙏",
+                        korean: "고맙습니다",
+                        foreign: "Thank you",
+                        pronounce: "땡-큐",
+                        choices: ["실례합니다", "고맙습니다", "사랑합니다", "안녕하세요"],
+                        support: "가장 아름다운 말, '고맙습니다'예요. 소리내어 '땡큐!' 외쳐보셔요!"
+                    },
+                    {
+                        emoji: "💖",
+                        korean: "사랑합니다",
+                        foreign: "I love you",
+                        pronounce: "아이 러브 유",
+                        choices: ["만나서 반가워요", "조심하세요", "사랑합니다", "안녕히 가세요"],
+                        support: "자녀와 손주들에게 전화를 마칠 때 하면 백 점 만점인 사랑 고백입니다!"
+                    }
+                ],
+                dialogues: [
+                    {
+                        sceneEmoji: "👵",
+                        sceneName: "가족과의 따뜻한 약속",
+                        sceneDesc: "사랑하는 가족들과 든든한 저녁 약속을 잡을 때 쓰는 표현입니다.",
+                        partnerLine: "Can we have dinner together?",
+                        partnerKo: "(할머니, 우리 오늘 저녁 같이 먹을까요?)",
+                        myLine: "Sure, I love it!",
+                        myLineKo: "[슈어, 아이 러브 잇! / 그럼! 정말 좋단다!]"
+                    }
+                ]
+            },
+            japanese: {
+                words: [
+                    {
+                        emoji: "🍣",
+                        korean: "초밥",
+                        foreign: "すし (寿司)",
+                        pronounce: "스-시",
+                        choices: ["초밥", "라면", "비빔밥", "김밥"],
+                        support: "일본 대표 음식 '초밥'입니다! '스시'라고 부드럽게 발음하시면 됩니다."
+                    },
+                    {
+                        emoji: "🍵",
+                        korean: "녹차",
+                        foreign: "お茶",
+                        pronounce: "오-차",
+                        choices: ["식혜", "커피", "콜라", "따뜻한 차 (녹차)"],
+                        support: "일본분들이 밥 먹을 때 꼭 마시는 따뜻한 '녹차'를 뜻해요."
+                    },
+                    {
+                        emoji: "🙏",
+                        korean: "고맙습니다",
+                        foreign: "ありがとう",
+                        pronounce: "아-리-가-토-우",
+                        choices: ["죄송합니다", "고맙습니다", "실례합니다", "어서오세요"],
+                        support: "감사의 인사는 어디서나 통하지요! 천천히 '아리가토' 해보세요."
+                    },
+                    {
+                        emoji: "🌸",
+                        korean: "안녕하세요 (낮)",
+                        foreign: "こんにちは",
+                        pronounce: "콘-니-치-와",
+                        choices: ["안녕하세요", "잘 자요", "맛있어요", "비가 와요"],
+                        support: "해가 떠 있는 낮에 하는 가장 친절한 일본식 첫 인사입니다."
+                    }
+                ],
+                dialogues: [
+                    {
+                        sceneEmoji: "🛍️",
+                        sceneName: "일본 가게에서 물건 살 때",
+                        sceneDesc: "일본 시장이나 편의점에서 유용하게 쓰실 수 있는 기초 표현입니다.",
+                        partnerLine: "いらっしゃいませ (이랏샤이마세)",
+                        partnerKo: "(환영합니다, 어서오십시오!)",
+                        myLine: "これ、ください",
+                        myLineKo: "[코레, 쿠다사이! / 이것 좀 주세요!]"
+                    }
+                ]
+            }
+        };
+
+        // 초기화 함수 실행
+        window.onload = function() {
+            // 로컬 스토리지에 저장된 사용자명 불러오기
+            const savedName = localStorage.getItem("silver-user-name");
+            if (savedName) {
+                state.userName = savedName;
+                document.getElementById("user-name-input").value = savedName;
+            }
+            updateGreetingText();
+            changeFontSize(state.fontSize);
+        };
+
+        // 글씨 크기 조절 시스템
+        function changeFontSize(size) {
+            state.fontSize = size;
+            const content = document.getElementById("app-content");
+            
+            // 기존 크기 클래스 모두 제거
+            content.classList.remove("size-normal", "size-large", "size-xlarge");
+            
+            // 선택된 크기 클래스 추가
+            if (size === 'normal') {
+                content.classList.add("size-normal");
+            } else if (size === 'large') {
+                content.classList.add("size-large");
+            } else if (size === 'xlarge') {
+                content.classList.add("size-xlarge");
+            }
+
+            // 버튼 하이라이트 변경
+            ['normal', 'large', 'xlarge'].forEach(s => {
+                const btn = document.getElementById(`fs-${s}`);
+                if (s === size) {
+                    btn.className = "px-3 py-1 text-sm rounded-full font-bold bg-amber-500 text-white transition-all mr-1";
+                } else {
+                    btn.className = "px-3 py-1 text-sm rounded-full font-bold hover:bg-amber-200 text-amber-900 transition-all mr-1";
+                }
+            });
+        }
+
+        // 이름 입력 처리
+        function saveName() {
+            const inputVal = document.getElementById("user-name-input").value.trim();
+            if (inputVal) {
+                state.userName = inputVal;
+                localStorage.setItem("silver-user-name", inputVal);
+                updateGreetingText();
+                showCustomModal("💖 반갑습니다!", `${state.userName} 어르신, 이제 원하시는 외국어를 선택하여 봄이와 손을 잡고 재미있게 배워보아요!`, "🍀 시작할게요");
+            } else {
+                showCustomModal("👵 어르신!", "성함을 한 글자라도 적어주시면 더 다정하게 안내해 드릴 수 있어요~", "적으러 가기");
+            }
+        }
+
+        function updateGreetingText() {
+            document.getElementById("home-greeting").innerText = `"어서오세요, ${state.userName} 어르신! 공부방에 오신 것을 진심으로 환영해요!"`;
+            document.getElementById("cert-btn-text").innerText = `${state.userName} 어르신의 상장 보관함`;
+        }
+
+        // 천천히 듣기 조절
+        function toggleSlowSpeech() {
+            state.slowSpeech = !state.slowSpeech;
+            const btn = document.getElementById("slow-speech-btn");
+            if (state.slowSpeech) {
+                btn.className = "bg-emerald-600 text-white rounded-full px-4 py-1.5 font-bold shadow-md hover:bg-emerald-700 flex items-center gap-1 transition-all";
+                btn.innerHTML = `<span id="slow-speech-indicator">🐢</span> 천천히 듣기 켬`;
+            } else {
+                btn.className = "bg-gray-500 text-white rounded-full px-4 py-1.5 font-bold shadow-md hover:bg-gray-600 flex items-center gap-1 transition-all";
+                btn.innerHTML = `<span id="slow-speech-indicator">⚡</span> 보통 속도로 듣기`;
+            }
+        }
+
+        // 화면 이동 처리
+        function goHome() {
+            document.getElementById("screen-home").style.display = "flex";
+            document.getElementById("screen-word").style.display = "none";
+            document.getElementById("screen-dialogue").style.display = "none";
+            document.getElementById("screen-certificates").style.display = "none";
+        }
+
+        // 네이티브 Web Speech API 발음 시스템 (로컬 디바이스 오프라인 재생도 지원)
+        function playLocalSpeechCustom(text) {
+            if (!('speechSynthesis' in window)) {
+                showCustomModal("❌ 소리 재생 불가", "사용 중이신 브라우저가 소리 재생을 지원하지 않습니다.", "확인");
+                return;
+            }
+            // 기존 발음 멈춤
+            window.speechSynthesis.cancel();
+            
+            const langCode = state.selectedLanguage === 'english' ? 'en-US' : 'ja-JP';
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = langCode;
+            
+            // 어르신 맞춤형 느린 재생 속도 세팅
+            utterance.rate = state.slowSpeech ? 0.72 : 1.0;
+            utterance.pitch = 1.0; // 안정감 있는 톤
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function playLocalSpeech() {
+            const currentItem = learningData[state.selectedLanguage].words[state.currentIndex];
+            playLocalSpeechCustom(currentItem.foreign);
+        }
+
+        // 인공지능 발음 (Gemini TTS API) 호출부
+        // Gemini API로 어르신이 들으시기에 더 자연스러운 아날로그 풍 발음 추출
+        async function playAiSpeechCustom(text, guidePrompt = "") {
+            const langCode = state.selectedLanguage === 'english' ? 'English' : 'Japanese';
+            const prompt = `Please speak cleanly and slowly as a warm, elder-friendly tutor: "${text}". Guide accent: ${guidePrompt}`;
+            
+            showCustomModal("🤖 인공지능 목소리 생성 중", "어르신께 가장 따뜻하고 친근한 원어민 음성을 제작하고 있습니다. 잠시만 기다려주세요...", "목소리 기다리기");
+            
+            try {
+                // Exponential Backoff를 사용하여 오디오 발음을 가져옴
+                const audioUrl = await fetchTtsWithBackoff(prompt);
+                closeModal(); // 로딩 모달 닫기
+                
+                if (audioUrl) {
+                    const audio = new Audio(audioUrl);
+                    // 재생 속도를 어르신에 맞춤화
+                    audio.playbackRate = state.slowSpeech ? 0.8 : 1.0;
+                    audio.play();
+                } else {
+                    throw new Error("음성 데이터를 가져오지 못했습니다.");
+                }
+            } catch (err) {
+                console.error("TTS 에러:", err);
+                closeModal();
+                // 네이티브 TTS로 백업 자동 실행
+                playLocalSpeechCustom(text);
+                showCustomModal("💡 안내", "현재 인공지능 배움 시스템이 바쁜 관계로, 기계 비서 음성으로 대체하여 들려 드립니다. 한 번 더 버튼을 누르시면 준비될 수 있습니다.", "한 번 더 듣기");
+            }
+        }
+
+        function playAiSpeech() {
+            const currentItem = learningData[state.selectedLanguage].words[state.currentIndex];
+            const guide = state.selectedLanguage === 'english' ? "Clear, sweet American accent" : "친절하고 다정한 도쿄 현지 식당 종업원 목소리";
+            playAiSpeechCustom(currentItem.foreign, guide);
+        }
+
+        // Exponential backoff를 장착한 Gemini TTS fetcher
+        async function fetchTtsWithBackoff(text, retries = 3, delay = 1000) {
+            const payload = {
+                contents: [{
+                    parts: [{ text: text }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Sulafat" } // Warm, friendly voice
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            const apiKey = ""; // API Key is automatically injected in runtime by the immersive environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429) {
+                        // Rate limit exceeded - backoff
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                        continue;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`서버 응답 비정상: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const part = result?.candidates?.[0]?.content?.parts?.[0];
+                    const audioData = part?.inlineData?.data;
+                    const mimeType = part?.inlineData?.mimeType;
+
+                    if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                        const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)?.[1] || "24000", 10);
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const pcm16 = new Int16Array(pcmData);
+                        const wavBlob = pcmToWav(pcm16, sampleRate);
+                        return URL.createObjectURL(wavBlob);
+                    }
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+            return null;
+        }
+
+        // PCM 16bit -> WAV 컨테이너 래퍼 변환 헬퍼 (Gemini 오디오 규격에 필수)
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16Data, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16Data.length * 2);
+            const view = new DataView(buffer);
+            
+            // RIFF identifier
+            writeString(view, 0, 'RIFF');
+            // file length
+            view.setUint32(4, 36 + pcm16Data.length * 2, true);
+            // RIFF type
+            writeString(view, 8, 'WAVE');
+            // format chunk identifier
+            writeString(view, 12, 'fmt ');
+            // format chunk length
+            view.setUint32(16, 16, true);
+            // sample format (raw Signed PCM)
+            view.setUint16(20, 1, true);
+            // channel count (1=Mono)
+            view.setUint16(22, 1, true);
+            // sample rate
+            view.setUint32(24, sampleRate, true);
+            // byte rate
+            view.setUint32(28, sampleRate * 2, true);
+            // block align
+            view.setUint16(32, 2, true);
+            // bits per sample
+            view.setUint16(34, 16, true);
+            // data chunk identifier
+            writeString(view, 36, 'data');
+            // data chunk length
+            view.setUint32(40, pcm16Data.length * 2, true);
+
+            // Write PCM data
+            for (let i = 0; i < pcm16Data.length; i++) {
+                view.setInt16(44 + i * 2, pcm16Data[i], true);
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        // 단어 맞추기 게임 시작
+        function startWordGame(language) {
+            state.selectedLanguage = language;
+            state.currentCategory = "word";
+            state.currentIndex = 0;
+            state.score = 0;
+
+            document.getElementById("screen-home").style.display = "none";
+            document.getElementById("screen-word").style.display = "flex";
+            document.getElementById("screen-dialogue").style.display = "none";
+            document.getElementById("screen-certificates").style.display = "none";
+
+            loadWordQuestion();
+        }
+
+        // 단어 문제 로드
+        function loadWordQuestion() {
+            const list = learningData[state.selectedLanguage].words;
+            const item = list[state.currentIndex];
+
+            // 진행 바 세팅
+            const progressPct = ((state.currentIndex + 1) / list.length) * 100;
+            document.getElementById("quiz-progress-bar").style.width = `${progressPct}%`;
+            document.getElementById("quiz-progress-text").innerText = `${state.currentIndex + 1}번째 공부 (총 ${list.length}단계)`;
+
+            // 카드 컴포넌트 텍스트 매핑
+            document.getElementById("quiz-emoji").innerText = item.emoji;
+            document.getElementById("quiz-korean").innerText = item.korean;
+            document.getElementById("quiz-foreign").innerText = item.foreign;
+            document.getElementById("quiz-pronounce").innerText = `[${item.pronounce}]`;
+
+            // 아바타 말주머니
+            document.getElementById("bomi-support-text").innerText = item.support;
+            document.getElementById("bomi-support-title").innerText = `봄이의 응원 🌸`;
+
+            // 보기 리스트 섞지 않고 명확하게 나열하여 헷갈림 최소화 (어르신 편의성)
+            const choicesContainer = document.getElementById("quiz-choices-container");
+            choicesContainer.innerHTML = "";
+
+            item.choices.forEach((choice, index) => {
+                const btn = document.createElement("button");
+                btn.className = "bg-white border-2 border-amber-200 hover:border-amber-400 text-amber-950 font-bold py-4 px-6 rounded-2xl shadow-sm text-lg md:text-xl hover:bg-amber-50 active:bg-amber-100 transition-all text-center";
+                btn.innerText = `${index + 1}. ${choice}`;
+                btn.onclick = () => checkAnswer(choice, item.korean);
+                choicesContainer.appendChild(btn);
+            });
+
+            // 매 문제 진입할 때마다 자동으로 부드러운 로컬 스피치 발음 해드리기
+            setTimeout(() => {
+                playLocalSpeech();
+            }, 500);
+        }
+
+        // 정답 검사
+        function checkAnswer(selected, correct) {
+            if (selected === correct) {
+                // 축하 꽃가루 효과
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+                
+                state.score++;
+                
+                showCustomModal("🎉 정답이에요! 멋지십니다!", 
+                    `어르신, 대단해요! 단번에 뜻을 정확하게 맞추셨어요. 단어 카드를 보시면서 한 번 더 크게 읽어볼까요?`, 
+                    "다음 단계 공부하기"
+                );
+                
+                // 모달 닫힌 후 다음 단계 이동은 모달 확인 콜백이나 타이머로 처리
+                document.getElementById("modal-btn").onclick = function() {
+                    closeModal();
+                    nextStep();
+                };
+            } else {
+                showCustomModal("😊 걱정하지 마세요!", 
+                    `틀려도 아무 상관 없답니다! 원래 배움은 여러 번 틀려가며 익히는 거니까요. 봄이와 함께 정답이었던 [${correct}]을 마음속으로 한 번 더 되새기며 가볼까요?`, 
+                    "괜찮아요, 다음으로 가기"
+                );
+                document.getElementById("modal-btn").onclick = function() {
+                    closeModal();
+                    nextStep();
+                };
+            }
+        }
+
+        // 문제 건너뛰기
+        function skipQuestion() {
+            showCustomModal("🚲 편하게 넘어가요!", "어려운 건 패스하고 다음 재밌는 단어 보러 떠나요~ 마음의 부담은 ZERO!", "출발!");
+            document.getElementById("modal-btn").onclick = function() {
+                closeModal();
+                nextStep();
+            };
+        }
+
+        // 다음 단계 계산
+        function nextStep() {
+            const list = learningData[state.selectedLanguage].words;
+            if (state.currentIndex < list.length - 1) {
+                state.currentIndex++;
+                loadWordQuestion();
+            } else {
+                // 단어 학습 완료 -> 실전 대화로 안내
+                showDialogueStage();
+            }
+        }
+
+        // 실전 대화 스테이지
+        function showDialogueStage() {
+            state.currentCategory = "dialogue";
+            state.currentIndex = 0;
+
+            document.getElementById("screen-home").style.display = "none";
+            document.getElementById("screen-word").style.display = "none";
+            document.getElementById("screen-dialogue").style.display = "flex";
+            document.getElementById("screen-certificates").style.display = "none";
+
+            loadDialogueQuestion();
+        }
+
+        function loadDialogueQuestion() {
+            const data = learningData[state.selectedLanguage].dialogues[state.currentIndex];
+            
+            document.getElementById("dialogue-scene-emoji").innerText = data.sceneEmoji;
+            document.getElementById("dialogue-scene-name").innerText = data.sceneName;
+            document.getElementById("dialogue-scene-desc").innerText = data.sceneDesc;
+            
+            document.getElementById("dialogue-partner-line").innerText = data.partnerLine;
+            document.getElementById("dialogue-partner-line-ko").innerText = data.partnerKo;
+            
+            document.getElementById("dialogue-my-line").innerText = data.myLine;
+            document.getElementById("dialogue-my-line-ko").innerText = data.myLineKo;
+
+            // 상대편 영어 한 번 자동으로 말해줘서 현장감 살리기
+            setTimeout(() => {
+                playLocalSpeechCustom(data.partnerLine);
+            }, 600);
+        }
+
+        function dialogueCompleteStep(success) {
+            if (success) {
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.5 }
+                });
+                
+                // 코스 이수 리스트에 추가
+                const courseName = state.selectedLanguage === 'english' ? '기초 영어 회화 코스' : '생활 일본어 회화 코스';
+                if (!state.completedCourses.includes(courseName)) {
+                    state.completedCourses.push(courseName);
+                }
+
+                showCustomModal("🏆 장하십니다 어르신!", 
+                    `외국인과의 실전 대화 연습까지 씩씩하게 끝마치셨습니다! 이제 대망의 수료 상장을 받으러 이동해볼까요?`, 
+                    "자랑스러운 상장 받기"
+                );
+                
+                document.getElementById("modal-btn").onclick = function() {
+                    closeModal();
+                    showWinnerCertificate(courseName);
+                };
+            } else {
+                // 다시 듣기
+                const data = learningData[state.selectedLanguage].dialogues[state.currentIndex];
+                playLocalSpeechCustom(data.myLine);
+                showCustomModal("🎧 소리 재생 완료", "봄이의 소리를 잘 듣고 천천히 입술을 움직여 따라해 보시면 금방 익숙해지실 거예요!", "다시 해볼게요!");
+            }
+        }
+
+        // 자랑스러운 상장 발급 화면
+        function showWinnerCertificate(courseName) {
+            document.getElementById("screen-home").style.display = "none";
+            document.getElementById("screen-word").style.display = "none";
+            document.getElementById("screen-dialogue").style.display = "none";
+            document.getElementById("screen-certificates").style.display = "flex";
+
+            document.getElementById("cert-user-name").innerText = state.userName;
+            document.getElementById("cert-subject").innerText = courseName;
+
+            // 금일 날짜 포맷
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+            document.getElementById("cert-date").innerText = dateStr;
+        }
+
+        // 상장 아카이브 보기
+        function showCertificates() {
+            if (state.completedCourses.length === 0) {
+                showCustomModal("🏆 상장이 텅 비어있어요", "아직 이수한 공부가 없습니다! 단어 게임 한 판을 재미있게 완료하시면 멋진 금빛 도장이 찍힌 상장이 이곳에 가득 보관됩니다.", "공부하러 출발!");
+            } else {
+                showWinnerCertificate(state.completedCourses[0]);
+            }
+        }
+
+        // 모달 제어 시스템
+        function showCustomModal(title, message, btnText = "확인", emoji = "💖") {
+            document.getElementById("modal-title").innerText = title;
+            document.getElementById("modal-message").innerText = message;
+            document.getElementById("modal-btn").innerText = btnText;
+            document.getElementById("modal-emoji").innerText = emoji;
+            
+            // 모달 기본 확인 리셋
+            document.getElementById("modal-btn").onclick = closeModal;
+
+            const modal = document.getElementById("custom-modal");
+            modal.classList.remove("hidden");
+        }
+
+        function closeModal() {
+            document.getElementById("custom-modal").classList.add("hidden");
+        }
+
+        // 상장 캡처 안내용
+        function captureCertificate() {
+            showCustomModal("📸 상장 소장 방법 안내", "핸드폰 측면의 전원 버튼과 하단 볼륨 버튼을 꾹 동시에 누르면 이 상장이 소장용 이미지로 찰칵 저장됩니다! 카카오톡방에 올려 손주들에게 자랑해보세요!", "멋진 캡처 성공!");
+        }
+    </script>
+</body>
+</html>
