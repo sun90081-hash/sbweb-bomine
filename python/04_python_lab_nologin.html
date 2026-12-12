@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐍 파이썬 탐험대 실습실</title>
+<style>
+  :root{--bg:#f4f7fb;--panel:#fff;--ink:#1e2a3a;--sub:#5b6b80;--line:#dbe3ee;--g1:#2f80ed;--g2:#f2994a;--g3:#27ae60;--free:#8e44ad;--ok:#27ae60;--err:#e74c3c;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);}
+  header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:linear-gradient(90deg,#1e3c72,#2a5298);color:#fff;}
+  header h1{font-size:20px;margin:0}
+  #status{margin-left:auto;font-size:14px;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.18)}
+  #status.ready{background:#27ae60}
+  #status.fail{background:#e74c3c}
+  .fontbtn{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:14px}
+  main{display:grid;grid-template-columns:250px 1fr;height:calc(100vh - 50px)}
+  nav{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:10px}
+  nav h3{font-size:14px;margin:14px 6px 6px;padding:4px 8px;border-radius:6px;color:#fff}
+  nav h3.g1{background:var(--g1)} nav h3.g2{background:var(--g2)} nav h3.g3{background:var(--g3)} nav h3.g0{background:var(--free)} nav h3.g4{background:#e67e22}
+  nav button{display:flex;width:100%;text-align:left;gap:6px;align-items:center;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--ink);font-family:inherit}
+  nav button:hover{background:#eef3fa}
+  nav button.on{background:#dfeafb;font-weight:700}
+  nav button .st{margin-left:auto}
+  #progress{font-size:13px;color:var(--sub);margin:4px 8px 10px}
+  section#work{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+  #mission{padding:14px 20px 8px;background:var(--panel);border-bottom:1px solid var(--line);max-height:38vh;overflow-y:auto}
+  #mission .tag{display:inline-block;font-size:12px;color:#fff;padding:2px 8px;border-radius:10px;margin-right:6px}
+  #mission h2{display:inline;font-size:20px;margin:0}
+  #mission .desc{margin:8px 0;line-height:1.6;font-size:15px}
+  #mission .desc code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-family:Consolas,monospace}
+  #mission .goal{background:#fff8e6;border-left:4px solid var(--g2);padding:8px 12px;border-radius:4px;font-size:15px;line-height:1.6}
+  #hint{display:none;background:#eefaf2;border-left:4px solid var(--ok);padding:8px 12px;margin-top:8px;border-radius:4px;font-size:14px;line-height:1.6;white-space:pre-wrap}
+  #split{display:grid;grid-template-columns:1.2fr 1fr;gap:0;overflow:hidden}
+  #edwrap{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
+  .bar{display:flex;gap:8px;padding:8px 12px;background:#f9fbfd;border-bottom:1px solid var(--line);align-items:center}
+  .bar b{font-size:14px;color:var(--sub)}
+  .btn{border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer;font-weight:700;font-family:inherit}
+  .run{background:var(--ok);color:#fff} .run:disabled{background:#9bbfa8;cursor:wait}
+  .reset{background:#eceff3;color:var(--ink)} .hintb{background:#fff1d6;color:#8a5a00}
+  textarea#code{flex:1;width:100%;border:0;resize:none;padding:14px;font-family:Consolas,"D2Coding",monospace;font-size:var(--fs,17px);line-height:1.55;background:#1e2230;color:#e8edf5;outline:none;tab-size:4;white-space:pre;overflow:auto}
+  #outwrap{display:flex;flex-direction:column;overflow:hidden;background:#fff}
+  #out{flex:1;margin:0;padding:14px;font-family:Consolas,"D2Coding",monospace;font-size:var(--fs,17px);line-height:1.55;overflow:auto;white-space:pre-wrap;word-break:break-all}
+  #out .in{color:#2f80ed;font-weight:700}
+  #out .errbox{display:block;margin-top:8px;background:#fdecea;border:1px solid #f5b7b1;color:#922b21;padding:10px;border-radius:8px;font-family:inherit;font-size:15px}
+  #out .info{color:#7f8c8d}
+  #escape{display:none;height:calc(100vh - 50px)} #escape iframe{width:100%;height:100%;border:0}
+  body.esc #work{display:none} body.esc #escape{display:block}
+  #result{padding:10px 16px;font-size:16px;font-weight:700;display:none}
+  #result.ok{display:block;background:#e8f8ef;color:#1e8449}
+  #result.no{display:block;background:#fff4e5;color:#a04000}
+  #login{position:fixed;inset:0;background:rgba(15,25,50,.92);display:none;place-items:center;z-index:50}
+  body.need-login #login{display:grid}
+  .lbox{background:#fff;border-radius:18px;padding:30px 34px;width:min(440px,92vw);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  .lbox h2{margin:0 0 6px;font-size:26px} .lbox p{color:#5b6b80;line-height:1.6;margin:6px 0 16px;font-size:15px}
+  .lbox input{display:block;width:100%;font-size:22px;padding:12px;margin:10px 0;border:3px solid #ccd6e4;border-radius:10px;text-align:center;letter-spacing:2px}
+  .lbox button{width:100%;font-size:19px;padding:13px;border:0;border-radius:10px;background:#27ae60;color:#fff;font-weight:800;cursor:pointer;margin-top:6px;font-family:inherit}
+  #lmsg{min-height:24px;margin-top:10px;font-weight:700;color:#c0392b;white-space:pre-line}
+  #who{font-size:14px;background:rgba(255,255,255,.15);padding:4px 10px;border-radius:20px}
+  #sync{font-size:13px;opacity:.9}
+  #logout{display:none}
+  #teamBtn{display:none;background:#fca311;color:#1e2a3a;border:0;border-radius:20px;padding:5px 12px;font-weight:800;cursor:pointer;font-family:inherit;font-size:14px}
+  body.logged.online #teamBtn{display:inline-block}
+  #teamPick,#teamInfo{position:fixed;inset:0;background:rgba(15,25,50,.85);display:none;place-items:center;z-index:40}
+  #teamPick.on,#teamInfo.on{display:grid}
+  .tbox{background:#fff;border-radius:18px;padding:24px 28px;width:min(560px,94vw);max-height:90vh;overflow:auto;text-align:center}
+  .tgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}
+  .tgrid button{font-size:22px;font-weight:900;padding:14px 0;border-radius:12px;border:3px solid #ccd6e4;background:#f7f9fc;cursor:pointer;font-family:inherit}
+  .tgrid button:hover{border-color:#fca311;background:#fff4e0}
+  .xpt{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+  .xpt th,.xpt td{border:1px solid #dbe3ee;padding:7px;text-align:center}
+  .xpt th{background:#eef3fa}
+  .xpt tr.tot td{font-weight:900;font-size:18px;background:#fff8e6}
+  body.logged #logout{display:inline-block}
+  @media (max-width:900px){main{grid-template-columns:1fr}nav{display:none}#split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐍 파이썬 탐험대 실습실</h1>
+  <button class="fontbtn" onclick="fs(-1)">가-</button><button class="fontbtn" onclick="fs(1)">가+</button>
+  <span id="status">⏳ 파이썬 불러오는 중…</span>
+  <span id="who"></span><button id="teamBtn" onclick="if(myTeam)loadTeam().then(()=>openTeam());else openTeam()">👥 모둠 선택</button><span id="sync"></span>
+  <button class="fontbtn" id="logout" onclick="logout()">나가기</button>
+</header>
+<div id="teamPick"><div class="tbox">
+  <div style="font-size:44px">👥</div><h2 style="margin:4px 0">내 모둠 번호를 골라요</h2>
+  <p style="color:#5b6b80;margin:4px 0">선생님이 정해 준 모둠 번호를 눌러요. 같은 반에서 같은 번호를 고른 친구들이 한 팀이 돼요.</p>
+  <div class="tgrid" id="tgrid"></div>
+  <button class="btn reset" onclick="document.getElementById('teamPick').classList.remove('on')">나중에 고르기</button>
+</div></div>
+<div id="teamInfo"><div class="tbox" id="tinfo"></div></div>
+<div id="login"><div class="lbox">
+  <div id="lsnake" style="font-size:54px;user-select:none;cursor:default">🐍</div><h2>파이썬 탐험대 입장</h2>
+  <p>학번과 비밀번호(숫자 4자리)를 입력하세요.<br><b>처음 온 사람</b>은 지금 정한 비밀번호가 내 비밀번호가 돼요.<br>다음 시간에도 같은 학번·비밀번호로 들어오면 이어서 할 수 있어요.</p>
+  <input id="lsid" inputmode="numeric" maxlength="6" placeholder="학번 (예: 10305)" autocomplete="off">
+  <input id="lpin" type="password" inputmode="numeric" maxlength="4" placeholder="비밀번호 4자리" autocomplete="off">
+  <button id="lbtn" onclick="doLogin()">입장하기</button>
+  <div id="lmsg"></div>
+</div></div>
+<main>
+  <nav id="nav"></nav>
+  <section id="work">
+    <div id="mission"></div>
+    <div id="split">
+      <div id="edwrap">
+        <div class="bar"><b>내 코드</b>
+          <button class="btn run" id="runBtn" onclick="run()" disabled>▶ 실행 (Ctrl+Enter)</button>
+          <button class="btn hintb" id="hintBtn" onclick="toggleHint()">💡 힌트</button>
+          <button class="btn reset" onclick="resetCode()">↺ 처음 코드로</button>
+        </div>
+        <textarea id="code" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div id="outwrap">
+        <div class="bar"><b>실행 결과</b><button class="btn reset" style="margin-left:auto" onclick="clearOut()">지우기</button></div>
+        <pre id="out"><span class="info">▶ 실행 버튼을 누르면 결과가 여기에 나와요.
+input()이 있으면 작은 입력 창이 떠요.</span></pre>
+        <div id="result"></div>
+      </div>
+    </div>
+  </section>
+  <section id="escape"></section>
+</main>
+
+<script>
+/* ===== 미션 데이터 ===== */
+const G = {1:{name:"관문1 · 파이썬에게 말 걸기",cls:"g1",color:"#2f80ed"},2:{name:"관문2 · 조건과 반복",cls:"g2",color:"#f2994a"},3:{name:"관문3 · 데이터 탐정",cls:"g3",color:"#27ae60"},0:{name:"자유 실습",cls:"g0",color:"#8e44ad"}};
+const has = (...words) => out => words.every(w => out.includes(w));
+const M = [
+/* ---------- 관문1 ---------- */
+{id:"1-1",g:1,title:"첫 출력",desc:"엔트리의 <b>~을(를) 말하기</b> 블록은 파이썬에서 <code>print()</code>예요. 따옴표 안의 글자가 그대로 출력돼요.",
+ goal:"🎯 print()를 3번 써서 ① 내 이름(가명 가능) ② 좋아하는 음식 ③ 오늘 기분을 출력하세요.",
+ hint:"print(\"이름: 비버\")\nprint(\"좋아하는 음식: 떡볶이\")\nprint(\"기분: 최고!\")\n※ 따옴표와 괄호는 꼭 짝을 맞춰요.",
+ code:`print("안녕, 파이썬!")
+`, check:out=>out.trim().split("\n").filter(s=>s.trim()).length>=3, ok:"출력 3줄 이상 성공!"},
+{id:"1-2",g:1,title:"변수: 이름표 붙이기",desc:"<b>변수</b>는 값에 붙이는 이름표예요. 엔트리의 <b>변수를 ~로 정하기</b>와 같아요. <code>=</code>는 '같다'가 아니라 <b>오른쪽 값을 왼쪽에 넣어라</b>라는 뜻!",
+ goal:"🎯 내 정보로 바꾸고, 변수 <code>hobby</code>(취미)를 새로 만들어 출력해 보세요.",
+ hint:"hobby = \"게임\"\nprint(name, \"의 취미는\", hobby)",
+ code:`name = "비버"
+age = 14
+print(name)
+print(age)
+print(name, "는", age, "살")
+`, check:(out,src)=>/hobby\s*=/.test(src)&&/print\([^\n]*hobby/.test(src)&&out.trim().length>0, ok:"hobby 변수까지 출력 성공!"},
+{id:"1-3",g:1,title:"계산기 파이썬",desc:"파이썬은 엄청 빠른 계산기예요. <code>+ - * /</code> 외에 <code>//</code>(몫), <code>%</code>(나머지)도 있어요.",
+ goal:"🎯 먼저 실행해 결과를 확인한 뒤, 아래에 <b>1년(365일)은 몇 초인지</b> 계산해서 출력하는 코드를 추가하세요.",
+ hint:"1년 = 365일 × 24시간 × 60분 × 60초\nprint(365 * 24 * 60 * 60)",
+ code:`a = 17
+b = 5
+print(a + b)
+print(a - b)
+print(a * b)
+print(a / b)
+print(a // b)   # 몫
+print(a % b)    # 나머지
+`, check:has("31536000"), ok:"정답! 1년은 31,536,000초"},
+{id:"1-4",g:1,title:"input: 물어보고 대답 듣기",desc:"<code>input()</code>은 엔트리의 <b>~을 묻고 대답 기다리기</b>예요. <b>주의!</b> input으로 받은 값은 항상 <b>글자(문자열)</b>라서, 계산하려면 <code>int()</code>로 숫자로 바꿔야 해요.",
+ goal:"🎯 실행해서 입력해 보고, 태어난 해를 입력하면 <b>2027년에 몇 살이 되는지</b>(생일 지난 기준) 출력되는지 확인하세요.",
+ hint:"int(input(...)) → 입력받은 글자를 숫자로 바꿔요.\nint()를 빼면 어떤 오류가 나는지도 실험해 보세요!",
+ code:`name = input("이름이 뭐예요? ")
+print(name + "님, 반가워요!")
+
+year = int(input("태어난 해는? "))
+print("2027년에", name, "님은", 2027 - year, "살!")
+`, check:out=>out.includes("반가워요")&&out.includes("살!"), ok:"입력과 계산 모두 성공!"},
+{id:"1-5",g:1,title:"⭐ 미션: 자기소개 봇",desc:"지금까지 배운 print, 변수, input, 계산을 모두 써서 <b>나만의 자기소개 봇</b>을 만들어요.",
+ goal:"🎯 질문 3개 이상을 input으로 묻고, 대답을 이용해 멋진 소개 문장을 출력하세요. 숫자 계산이 1개 이상 들어가면 <b>보너스 +5 XP</b>(내 점수)! 성공하면 자동으로 확인해요.",
+ hint:"예) 좋아하는 숫자를 물어보고 × 100 해서 '행운 점수'로 출력하기\nlucky = int(input(\"좋아하는 숫자? \"))\nprint(\"행운 점수:\", lucky * 100)",
+ code:`# 🤖 자기소개 봇
+print("=== 자기소개 봇 ===")
+name = input("이름(별명)은? ")
+# 아래에 질문을 2개 더 추가하세요
+
+
+# 소개 문장을 출력하세요
+print("안녕하세요!", name, "입니다.")
+`, check:(out,src)=>(src.match(/input\(/g)||[]).length>=3, ok:"질문 3개 이상! 자기소개 봇 완성"},
+/* ---------- 관문2 ---------- */
+{id:"2-1",g:2,title:"조건문: 메달 판정기",desc:"엔트리의 <b>만일 ~이라면 / 아니면</b> 블록은 <code>if / elif / else</code>예요. 줄 끝의 <code>:</code>(콜론)과 다음 줄 <b>들여쓰기(4칸)</b>가 블록 안에 끼우는 것과 같아요.",
+ goal:"🎯 점수를 여러 번 바꿔 입력해 보고, <b>50점 미만이면 '재도전!'</b>이 나오도록 조건을 하나 더 추가하세요.",
+ hint:"elif score >= 50:\n    print(\"💪 조금만 더!\")\nelse:\n    print(\"🔁 재도전!\")",
+ code:`score = int(input("점수를 입력하세요: "))
+if score >= 90:
+    print("🥇 금메달!")
+elif score >= 70:
+    print("🥈 은메달!")
+else:
+    print("💪 다음엔 할 수 있어!")
+`, check:(out,src)=>src.includes("재도전")||(src.match(/elif/g)||[]).length>=2, ok:"조건 추가 성공!"},
+{id:"2-2",g:2,title:"반복문: for와 while",desc:"<code>for i in range(5):</code>는 엔트리의 <b>5번 반복하기</b>, <code>while 조건:</code>은 <b>조건이 참인 동안 반복</b>이에요.",
+ goal:"🎯 for 반복을 고쳐서 <b>구구단 7단</b>(7 x 1 = 7 … 7 x 9 = 63)을 출력하세요.",
+ hint:"for i in range(1, 10):\n    print(7, \"x\", i, \"=\", 7 * i)",
+ code:`# for: 정해진 횟수만큼
+for i in range(1, 6):
+    print(i, "번째 비버 등장!")
+
+# while: 조건이 참인 동안
+count = 3
+while count > 0:
+    print("카운트다운", count)
+    count = count - 1
+print("발사! 🚀")
+`, check:has("63"), ok:"구구단 7단 성공!"},
+{id:"2-3",g:2,title:"🐞 버그 헌터 1",desc:"이 코드는 실행하면 오류가 나요. 오류 메시지를 읽고 고쳐 보세요.",
+ goal:"🎯 '합격'이 출력되도록 고치세요. 그리고 여권에 <b>무엇이 문제였는지</b> 적으세요.",
+ hint:"if 아래 줄은 반드시 들여쓰기(스페이스 4칸)를 해야 해요.",
+ code:`score = 80
+if score > 50:
+print("합격")
+`, check:has("합격"), ok:"버그 잡았다! 들여쓰기 오류"},
+{id:"2-4",g:2,title:"🐞 버그 헌터 2",desc:"0부터 4까지 출력하려는 코드예요.",
+ goal:"🎯 0, 1, 2, 3, 4가 한 줄씩 출력되게 고치세요.",
+ hint:"for, if, while 줄 끝에는 콜론(:)이 필요해요.",
+ code:`for i in range(5)
+    print(i)
+`, check:out=>out.trim()==="0\n1\n2\n3\n4", ok:"버그 잡았다! 콜론 빠짐"},
+{id:"2-5",g:2,title:"🐞 버그 헌터 3",desc:"비밀번호 7을 맞히면 '정답'을 출력하려는 코드예요.",
+ goal:"🎯 7을 입력하면 '정답'이 나오게 고치세요.",
+ hint:"= 는 '넣기', == 는 '같은지 비교'예요. 그리고 input은 글자라는 것도 기억!",
+ code:`answer = int(input("비밀번호는? "))
+if answer = 7:
+    print("정답")
+else:
+    print("땡!")
+`, check:has("정답"), ok:"버그 잡았다! = 과 == 구분"},
+{id:"2-6",g:2,title:"🐞 버그 헌터 4",desc:"0부터 4까지 출력하고 끝나야 하는데… 끝나지 않아요! (실습실이 자동으로 멈춰 줘요)",
+ goal:"🎯 반복이 5번만 실행되고 '끝!'이 출력되게 고치세요.",
+ hint:"count 값이 바뀌지 않으면 count < 5 는 영원히 참이에요.\n반복 안에 count = count + 1 을 넣어 보세요.",
+ code:`count = 0
+while count < 5:
+    print(count)
+print("끝!")
+`, check:out=>out.includes("끝!")&&out.trim().split("\n").length<=7, ok:"버그 잡았다! 무한 반복 탈출"},
+{id:"2-7",g:2,title:"🎮 업다운 게임 Lv1",desc:"컴퓨터가 1~50 사이 숫자를 몰래 정하면, 내가 맞히는 게임이에요. <code>____</code> 빈칸 4곳을 채워 완성하세요.<br>💡 첫 줄 <code>import random</code>은 <b>무작위 수 도구 상자를 꺼내 오는</b> 줄이에요. 이 줄이 없으면 random을 쓸 수 없어요!",
+ goal:"🎯 빈칸을 채우고 게임을 끝까지 플레이해 '정답'을 보세요.",
+ hint:"빈칸 순서: ① randint  ② !=  ③ >  ④ else\n※ 입력 창에 지금까지의 결과가 함께 보여요.",
+ code:`import random   # 무작위 수 도구 상자 꺼내기
+answer = random.____(1, 50)
+guess = 0
+
+while guess ____ answer:
+    guess = int(input("1~50 숫자를 맞혀 보세요: "))
+    if guess ____ answer:
+        print("다운! ⬇")
+    elif guess < answer:
+        print("업! ⬆")
+    ____:
+        print("🎉 정답!")
+`, check:has("정답"), ok:"Lv1 클리어! 업다운 게임 완성"},
+{id:"2-8",g:2,title:"🎮 업다운 게임 Lv2",desc:"Lv1 게임에 <b>시도 횟수</b>를 세는 기능을 더해요.",
+ goal:"🎯 변수 <code>tries</code>로 몇 번 만에 맞혔는지 세어서 '○번 만에 정답!'을 출력하세요.",
+ hint:"반복 전에 tries = 0\n입력받을 때마다 tries = tries + 1\n마지막에 print(tries, \"번 만에 정답!\")",
+ code:`import random
+answer = random.randint(1, 50)
+guess = 0
+tries = 0   # 시도 횟수
+
+while guess != answer:
+    guess = int(input("1~50 숫자를 맞혀 보세요: "))
+    # 여기에 tries를 1 늘리는 코드
+
+    if guess > answer:
+        print("다운! ⬇")
+    elif guess < answer:
+        print("업! ⬆")
+
+print("🎉 정답!")
+# 여기에 몇 번 만에 맞혔는지 출력
+`, check:(out,src)=>/tries\s*(\+=\s*1|=\s*tries\s*\+\s*1)/.test(src)&&/print\([^\n]*tries/.test(src)&&out.includes("정답"), ok:"Lv2 클리어! 횟수 세기 성공"},
+{id:"2-9",g:2,title:"🎮 업다운 게임 Lv3 (도전)",desc:"진짜 게임처럼 만들어요: <b>기회 제한</b>과 <b>난이도 선택</b>.",
+ goal:"🎯 ① 기회는 7번까지만 ② 난이도 1이면 1~50, 2면 1~100 ③ 기회를 다 쓰면 '실패! 정답은 ○'.<br>⭐ <b>나만의 규칙 1개 꼭 넣기!</b> 범위 바꾸기 · 기회 수 바꾸기 · 힌트(예: 차이가 5 이하면 \"아주 가까워요!\") · 메시지 꾸미기 중 하나. 친구가 내 게임을 깨 보고 여권에 기록해요.",
+ hint:"while 조건에 and 를 써 보세요.\nwhile guess != answer and tries < 7:\n반복이 끝난 뒤 if guess == answer: 로 성공/실패를 나눠요.",
+ code:`import random
+level = int(input("난이도 (1: 쉬움, 2: 어려움): "))
+if level == 1:
+    maxnum = 50
+else:
+    maxnum = 100
+answer = random.randint(1, maxnum)
+guess = 0
+tries = 0
+
+# 기회를 7번으로 제한하는 반복을 완성하세요
+while guess != answer:
+    guess = int(input("1~" + str(maxnum) + " 숫자: "))
+    tries = tries + 1
+    if guess > answer:
+        print("다운! ⬇  남은 기회:", 7 - tries)
+    elif guess < answer:
+        print("업! ⬆  남은 기회:", 7 - tries)
+
+# 성공/실패를 나눠 출력하세요
+print("🎉", tries, "번 만에 정답!")
+`, check:(out,src)=>/(\band\b|break)/.test(src)&&/(실패|성공|정답)/.test(out), ok:"Lv3 도전 성공! 진짜 게임 개발자"},
+/* ---------- 관문3 ---------- */
+{id:"3-1",g:3,title:"리스트: 데이터 상자",desc:"<b>리스트</b>는 여러 데이터를 순서대로 담는 상자예요. 엔트리의 <b>리스트</b>와 같아요. 번호(인덱스)는 <b>0부터</b> 시작!",
+ goal:"🎯 실행 결과를 보고, <code>snacks</code>에 좋아하는 간식을 2개 더 <code>append</code>한 뒤 전체 개수를 출력하세요.",
+ hint:"snacks.append(\"젤리\")\nsnacks.append(\"쿠키\")\nprint(len(snacks))",
+ code:`snacks = ["초코우유", "빵", "요구르트"]
+print(snacks)
+print(snacks[0])        # 첫 번째
+print(len(snacks))      # 개수
+
+scores = [7, 3, 9, 5]
+print(sum(scores), max(scores), min(scores))
+
+for s in snacks:
+    print("오늘의 간식:", s)
+`, check:(out,src)=>(src.match(/append\(/g)||[]).length>=2, ok:"리스트 다루기 성공!"},
+{id:"3-2",g:3,title:"🔎 단서 1: 평균 구하기",desc:"<b>사건 개요</b>: 2주 동안(10일) 학교 간식이 매일 조금씩 사라졌어요. <code>missing</code>은 날마다 사라진 간식 개수예요.",
+ goal:"🎯 하루 평균 사라진 간식 수를 계산해 출력하세요. (sum과 len 활용)",
+ hint:"avg = sum(missing) / len(missing)\nprint(\"평균:\", avg)",
+ code:`days = ["월","화","수","목","금","월","화","수","목","금"]
+missing = [3, 4, 12, 3, 5, 2, 4, 14, 3, 4]
+
+# 평균을 구해 출력하세요
+`, check:has("5.4"), ok:"단서 1 획득! 평균 5.4개"},
+{id:"3-3",g:3,title:"🔎 단서 2: 가장 많이 사라진 날",desc:"가장 많이 사라진 날은 무슨 요일일까요?",
+ goal:"🎯 가장 많이 사라진 개수와 그 날의 요일을 출력하세요.",
+ hint:"big = max(missing)\nidx = missing.index(big)   # 몇 번째인지\nprint(big, days[idx])",
+ code:`days = ["월","화","수","목","금","월","화","수","목","금"]
+missing = [3, 4, 12, 3, 5, 2, 4, 14, 3, 4]
+
+# 최댓값과 그 요일을 출력하세요
+`, check:has("14","수"), ok:"단서 2 획득! 수요일에 14개"},
+{id:"3-4",g:3,title:"🔎 단서 3: 수상한 날 세기",desc:"평균(5.4개)보다 많이 사라진 날은 며칠일까요? <b>for + if</b>를 함께 써요.",
+ goal:"🎯 평균보다 많이 사라진 날의 수와 요일을 출력하세요.",
+ hint:"count = 0\nfor i in range(len(missing)):\n    if missing[i] > avg:\n        count = count + 1\n        print(days[i], missing[i])\nprint(count, \"일\")",
+ code:`days = ["월","화","수","목","금","월","화","수","목","금"]
+missing = [3, 4, 12, 3, 5, 2, 4, 14, 3, 4]
+avg = sum(missing) / len(missing)
+
+count = 0
+# for와 if로 평균보다 많은 날을 세어 보세요
+
+print("수상한 날:", count, "일")
+`, check:out=>/수상한 날:\s*2\s*일/.test(out), ok:"단서 3 획득! 수상한 날은 2일(모두 수요일)"},
+{id:"3-5",g:3,title:"🔎 단서 4: 두 데이터의 관계",desc:"새 데이터 발견! <code>wait</code>은 간식이 배달된 뒤 <b>복도에 놓여 있던 시간(분)</b>이에요. 두 데이터 사이에 관계가 있을까요?",
+ goal:"🎯 놓여 있던 시간이 <b>30분 이상인 날</b>과 <b>30분 미만인 날</b>의 사라진 간식 평균을 각각 구해 비교하세요.",
+ hint:"long_list = []\nshort_list = []\nfor i in range(len(wait)):\n    if wait[i] >= 30:\n        long_list.append(missing[i])\n    else:\n        short_list.append(missing[i])\nprint(sum(long_list)/len(long_list), sum(short_list)/len(short_list))",
+ code:`days = ["월","화","수","목","금","월","화","수","목","금"]
+missing = [3, 4, 12, 3, 5, 2, 4, 14, 3, 4]
+wait    = [10, 15, 50, 10, 20, 5, 15, 55, 10, 15]
+
+long_list = []    # 30분 이상인 날의 missing
+short_list = []   # 30분 미만인 날의 missing
+
+# 두 리스트를 채우고 평균을 비교하세요
+
+`, check:has("13","3.5"), ok:"단서 4 획득! 오래 놓인 날 평균 13개 vs 3.5개"},
+{id:"3-6",g:3,title:"📝 사건 결론 (도전)",desc:"단서를 모두 모았어요. 데이터를 근거로 <b>결론과 해결책</b>을 출력하는 프로그램을 만들어요.",
+ goal:"🎯 ① 요일별로 사라진 개수 합계를 출력하고 ② print로 '데이터에 따르면 ~이다. 근거는 ~이다. 해결책은 ~이다.' 문장을 출력하세요.",
+ hint:"for d in [\"월\",\"화\",\"수\",\"목\",\"금\"]:\n    total = 0\n    for i in range(len(days)):\n        if days[i] == d:\n            total = total + missing[i]\n    print(d, total)",
+ code:`days = ["월","화","수","목","금","월","화","수","목","금"]
+missing = [3, 4, 12, 3, 5, 2, 4, 14, 3, 4]
+wait    = [10, 15, 50, 10, 20, 5, 15, 55, 10, 15]
+
+# ① 요일별 합계 (중첩 반복)
+
+
+# ② 결론 출력
+`, check:has("26","근거"), ok:"사건 해결! 명탐정 인정"},
+/* ---------- 자유 ---------- */
+{id:"free",g:0,title:"자유 실습장",desc:"무엇이든 자유롭게 코딩해 보세요. 코드는 이 컴퓨터 브라우저에 자동 저장돼요.",
+ goal:"💡 아이디어: 가위바위보 게임, 랜덤 점심 메뉴 뽑기, 구구단 퀴즈, 로또 번호 생성기",
+ hint:"import random\nmenu = [\"짜장면\",\"김밥\",\"돈가스\"]\nprint(\"오늘 점심:\", random.choice(menu))",
+ code:`# 자유롭게 코딩해 보세요!
+import random
+menu = ["짜장면", "김밥", "돈가스", "라면"]
+print("오늘 점심 추천:", random.choice(menu))
+`}
+];
+
+/* ===== 저장 ===== */
+/* ===== 기록 저장: 온라인(배포 주소)이면 서버에 학번별 저장, 파일로 열면 이 PC에만 저장 ===== */
+const ONLINE = false; /* 로그인 서버 없이 단독 실행: 진도는 이 브라우저에만 저장 */
+let user=null, done={}, codes={}, hints={}, dirty={}, resendAll=false;
+const HINT_PEN=2;
+let cur = null;
+const lsKey=k=>"pyexp_"+(user?user.sid+"_":"")+k;
+function loadLocal(){ try{ done=JSON.parse(localStorage.getItem(lsKey("done"))||"{}"); codes=JSON.parse(localStorage.getItem(lsKey("codes"))||"{}"); hints=JSON.parse(localStorage.getItem(lsKey("hints"))||"{}"); }catch(e){ done={}; codes={}; hints={}; } }
+function persistLocal(){ try{ localStorage.setItem(lsKey("done"),JSON.stringify(done)); localStorage.setItem(lsKey("codes"),JSON.stringify(codes)); localStorage.setItem(lsKey("hints"),JSON.stringify(hints)); }catch(e){} }
+function setSync(t){ document.getElementById("sync").textContent=t; }
+const hhmm=()=>new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
+async function api(path,body){
+  const res=await fetch("/api/"+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  let j={}; try{ j=await res.json(); }catch(e){ j={error:"서버 응답 오류"}; }
+  if(!res.ok) throw new Error(j.error||("오류 "+res.status)); return j;
+}
+function payload(extra){
+  const body={sid:user.sid,pin:user.pin,...extra};
+  if(resendAll){ body.done={...done,...(extra.done||{})}; body.codes={...codes}; body.hints={...hints,...(extra.hints||{})}; }
+  else if(Object.keys(dirty).length) body.codes={...dirty};
+  return body;
+}
+let pushing=false;
+async function push(extra={}){
+  if(!ONLINE||!user) return;
+  saveCode();
+  const body=payload(extra);
+  if(!body.codes&&!body.done&&!body.esc&&!body.hints) return;
+  if(pushing && !extra.done && !extra.esc && !extra.hints) return;
+  const sent=dirty; dirty={}; const wasAll=resendAll; resendAll=false; pushing=true;
+  try{ await api("save",body); setSync("☁ 저장됨 "+hhmm()); }
+  catch(e){ dirty={...sent,...dirty}; resendAll=true; setSync("⚠ 저장 실패 · 자동 재시도"); if(/로그인|비밀번호/.test(e.message)){ setSync("⚠ "+e.message); } }
+  finally{ pushing=false; }
+}
+setInterval(()=>push(),60000); /* 크레딧 절약: 서버 저장 60초마다(코드는 3초마다 이 PC에 저장) */
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&ONLINE&&user){ saveCode(); const b=payload({}); b.done={...done}; b.hints={...hints}; navigator.sendBeacon&&navigator.sendBeacon("/api/save",JSON.stringify(b)); } });
+function markDone(id){ if(done[id]) return; done[id]=new Date().toISOString(); persistLocal(); push({done:{[id]:done[id]}}).then(()=>setTimeout(loadTeam,300)); }
+window.escSaved=null;
+window.escSave=o=>{ window.escSaved=o; if(user){ try{localStorage.setItem(lsKey("esc"),JSON.stringify(o));}catch(e){} } push({esc:o}).then(()=>setTimeout(loadTeam,300)); };
+
+let loginStep=0;
+async function doLogin(){
+  const sid=document.getElementById("lsid").value.trim(), pin=document.getElementById("lpin").value.trim(), msg=document.getElementById("lmsg"), btn=document.getElementById("lbtn");
+  if(!/^\d{4,6}$/.test(sid)){ msg.textContent="학번을 숫자로 입력하세요. (예: 10305)"; return; }
+  if(!/^\d{4}$/.test(pin)){ msg.textContent="비밀번호는 숫자 4자리예요."; return; }
+  btn.disabled=true; msg.style.color="#5b6b80"; msg.textContent="확인 중…";
+  try{
+    let j=await api("login",{sid,pin,create:loginStep===2});
+    if(j.notFound){
+      loginStep=2; msg.style.color="#d35400";
+      msg.textContent=`처음 온 학번이에요: ${sid}\n학번이 맞으면 [새로 시작하기]를 눌러요.\n비밀번호 ${"●".repeat(4)}를 꼭 기억하세요!`;
+      btn.textContent="새로 시작하기"; btn.disabled=false; return;
+    }
+    startSession({sid,pin},j.data,loginStep===2);
+  }catch(e){ msg.style.color="#c0392b"; msg.textContent=e.message.includes("fetch")?"서버에 연결할 수 없어요. 인터넷 연결을 확인하세요.":e.message; }
+  btn.disabled=false;
+}
+/* 선생님 전용: 입장 화면 뱀을 2초 안에 5번 클릭 또는 Ctrl+Shift+A → 관리자 페이지 */
+(()=>{ let n=0,t=0; const go=()=>{ if(ONLINE) location.href="/admin.html"; };
+  document.getElementById("lsnake").addEventListener("click",()=>{ const now=Date.now(); n=(now-t<2000)?n+1:1; t=now; if(n>=5){ n=0; go(); } });
+  document.addEventListener("keydown",e=>{ if(e.ctrlKey&&e.shiftKey&&(e.key==="A"||e.key==="a")&&document.body.classList.contains("need-login")){ e.preventDefault(); go(); } }); })();
+document.getElementById("lsid").addEventListener("input",()=>{ loginStep=0; document.getElementById("lbtn").textContent="입장하기"; });
+document.getElementById("lpin").addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); });
+function startSession(u,data,isNew){
+  user=u; sessionStorage.setItem("pyexp_user",JSON.stringify(u));
+  loadLocal();
+  const localExtra=Object.keys(codes).some(k=>!(k in data.codes))||Object.keys(done).some(k=>!data.done[k])||Object.keys(hints).some(k=>!(data.hints||{})[k]);
+  codes={...codes,...data.codes}; done={...done,...data.done}; hints={...hints,...(data.hints||{})}; persistLocal();
+  window.escSaved=data.esc||JSON.parse(localStorage.getItem(lsKey("esc"))||"null");
+  if(localExtra) resendAll=true;
+  document.body.classList.remove("need-login"); document.body.classList.add("logged");
+  document.getElementById("who").textContent="👤 "+u.sid;
+  setSync(isNew?"🌱 새로 시작! 비밀번호를 기억하세요":"☁ 이전 기록을 불러왔어요");
+  const esc=document.getElementById("escape"); esc.innerHTML="";
+  cur=null; select(M[0]); if(resendAll) push();
+  document.body.classList.add("online");
+  myTeam=data.team||0; loadTeam();
+  if(!myTeam) document.getElementById("teamPick").classList.add("on");
+}
+async function logout(){ await push(); sessionStorage.removeItem("pyexp_user"); location.reload(); }
+
+/* ===== 모둠 · 팀 XP ===== */
+let myTeam=0, teamData=null;
+const tg=document.getElementById("tgrid");
+for(let n=1;n<=12;n++){ const b=document.createElement("button"); b.textContent=n; b.onclick=()=>chooseTeam(n); tg.appendChild(b); }
+async function chooseTeam(n){
+  try{ const j=await api("save",{sid:user.sid,pin:user.pin,team:n}); myTeam=j.data.team; document.getElementById("teamPick").classList.remove("on"); document.getElementById("teamInfo").classList.remove("on"); await loadTeam(); }
+  catch(e){ alert(e.message); }
+}
+async function loadTeam(){
+  if(!ONLINE||!user) return;
+  try{ teamData=await api("team",{sid:user.sid,pin:user.pin}); myTeam=teamData.team;
+    document.getElementById("teamBtn").textContent= myTeam? `👥 ${myTeam}모둠 ⭐ ${teamData.xp.total} XP` : "👥 모둠 선택";
+    if(document.getElementById("teamInfo").classList.contains("on")) openTeam(true);
+  }catch(e){}
+}
+/* 크레딧 절약: 팀 점수는 👥 버튼을 누르거나 미션 성공·힌트 때만 새로 불러옴 */
+function openTeam(refreshOnly){
+  if(!myTeam){ document.getElementById("teamPick").classList.add("on"); return; }
+  const x=teamData&&teamData.xp; if(!x) return;
+  const g=x.gates, row=(name,a,b,c,sum)=>`<tr><td><b>${name}</b></td><td>${a}</td><td>${b}</td><td>${c}</td><td><b>${sum}</b></td></tr>`;
+  document.getElementById("tinfo").innerHTML=`<div style="font-size:40px">⭐</div><h2 style="margin:4px 0">${myTeam}모둠 팀 XP: ${x.total}</h2>
+   <p style="color:#5b6b80;margin:4px 0">팀원: ${teamData.members.join(", ")}</p>
+   <table class="xpt"><tr><th>관문</th><th>미션<br><small>팀 평균×10</small></th><th>전원 성공<br><small>모두 성공×10</small></th><th>선생님<br>보너스</th><th>합계</th></tr>
+   ${row("1관문",g[1].mission,g[1].all,g[1].bonus,g[1].sum)}${row("2관문",g[2].mission,g[2].all,g[2].bonus,g[2].sum)}${row("3관문",g[3].mission,g[3].all,g[3].bonus,g[3].sum)}
+   <tr><td><b>4관문</b></td><td colspan="2">방탈출 ${g[4].rooms}/6방${g[4].finished?" · 🏆탈출":""} · 힌트 ${g[4].hints}회 → ${g[4].escape}</td><td>${g[4].bonus}</td><td><b>${g[4].sum}</b></td></tr>
+   <tr><td><b>💡 힌트</b></td><td colspan="3">미션 힌트 ${g.hint?g.hint.count:0}회${g.hint&&g.hint.count?" ("+Object.entries(g.hint.by).map(([s,n])=>s+" "+n+"회").join(", ")+")":""}</td><td><b>−${g.hint?g.hint.pen:0}</b></td></tr>
+   <tr class="tot"><td>합계</td><td colspan="3"></td><td>${x.total}</td></tr></table>
+   <p style="font-size:13px;color:#5b6b80;text-align:left;line-height:1.6">📝 <b>기록·발표 담당</b>은 관문이 끝날 때 이 표를 보고 여권 2쪽 'XP 기록'에 옮겨 적어요.<br>💡 친구 모두가 미션에 성공해야 '전원 성공' 점수가 올라가요. 막힌 친구를 도와주세요!</p>
+   <button class="btn reset" onclick="document.getElementById('teamPick').classList.add('on')">모둠 바꾸기</button>
+   <button class="btn run" onclick="document.getElementById('teamInfo').classList.remove('on')">닫기</button>`;
+  if(!refreshOnly) document.getElementById("teamInfo").classList.add("on");
+}
+
+function buildNav(){
+  const nav=document.getElementById("nav"); nav.innerHTML="";
+  const total=M.filter(m=>m.check).length, cnt=M.filter(m=>m.check&&done[m.id]).length, X=myXP();
+  nav.insertAdjacentHTML("beforeend",`<div id="progress" title="미션 ${X.ok}×10 + 보너스 ${X.b} − 힌트 ${X.h}×${HINT_PEN}">🏅 미션 성공 ${cnt} / ${total}<br>⭐ 내 XP <b>${X.xp}</b> <small>(성공 ${X.ok*10}${X.b?" + 보너스 "+X.b:""}${X.h?" − 힌트 "+X.h*HINT_PEN:""})</small></div>`);
+  [1,2,3,4,0].forEach(g=>{
+    if(g===4){
+      nav.insertAdjacentHTML("beforeend",`<h3 class="g4">관문4 · 데이터 방탈출</h3>`);
+      const b=document.createElement("button"); b.className=document.body.classList.contains("esc")?"on":"";
+      b.innerHTML="🦫 비버 마을 방탈출 (팀)"; b.onclick=openEscape; nav.appendChild(b); return;
+    }
+    nav.insertAdjacentHTML("beforeend",`<h3 class="${G[g].cls}">${G[g].name}</h3>`);
+    M.filter(m=>m.g===g).forEach(m=>{
+      const b=document.createElement("button");
+      b.className=m===cur?"on":"";
+      b.innerHTML=`<span>${m.id==="free"?"🧪":m.id}</span> ${m.title}<span class="st">${done[m.id]?"✅":""}</span>`;
+      b.onclick=()=>select(m); nav.appendChild(b);
+    });
+  });
+}
+function openEscape(){
+  saveCode(); document.body.classList.add("esc");
+  const box=document.getElementById("escape");
+  if(!box.firstChild){ const f=document.createElement("iframe"); f.srcdoc=document.getElementById("escSrc").textContent.replace(/<\\\/script>/g,"</"+"script>"); box.appendChild(f); }
+  buildNav();
+}
+function select(m){
+  document.body.classList.remove("esc");
+  saveCode(); cur=m;
+  const gi=G[m.g];
+  document.getElementById("mission").innerHTML=
+    `<span class="tag" style="background:${gi.color}">${gi.name}</span><h2>${m.id==="free"?"":m.id+" "}${m.title}</h2>
+     <div class="desc">${m.desc}</div><div class="goal">${m.goal}</div><div id="hint"></div>`;
+  document.getElementById("hint").textContent="💡 힌트\n"+m.hint; hintLabel();
+  document.getElementById("code").value=codes[m.id]??m.code;
+  const r=document.getElementById("result"); r.className=""; r.textContent="";
+  buildNav();
+}
+function saveCode(){ if(!cur) return; const v=document.getElementById("code").value; if(codes[cur.id]!==v){ codes[cur.id]=v; dirty[cur.id]=v; persistLocal(); } }
+function resetCode(){ if(confirm("처음 코드로 되돌릴까요? 지금 코드는 사라져요.")){ document.getElementById("code").value=cur.code; saveCode(); } }
+function hintLabel(){ const b=document.getElementById("hintBtn"); if(!b||!cur) return; b.textContent=(cur.id==="free"||hints[cur.id]||done[cur.id])?"💡 힌트":`💡 힌트 (모둠 −${HINT_PEN} XP)`; }
+function toggleHint(){ const h=document.getElementById("hint");
+  if(h.style.display!=="block" && cur && cur.id!=="free" && !hints[cur.id] && !done[cur.id]){
+    if(!confirm(`힌트를 열면 우리 모둠 XP가 ${HINT_PEN}점, 내 XP도 ${HINT_PEN}점 깎여요.\n(이 미션에서 처음 1번만 깎이고, 그다음부터는 무료)\n\n팀원에게 먼저 물어봤나요? 힌트를 볼까요?`)) return;
+    hints[cur.id]=new Date().toISOString(); persistLocal(); push({hints:{[cur.id]:hints[cur.id]}}).then(()=>setTimeout(loadTeam,300)); hintLabel(); buildNav(); }
+  h.style.display=h.style.display==="block"?"none":"block"; }
+/* 개인 XP: 미션 성공 ×10 + 1-5 계산 보너스 5 − 미션 힌트 ×2 */
+function calcBonus15(code){ if(!code) return false; const t=code.replace(/#.*$/gm,"").replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,'""'); return /[\w)\]]\s*[-+*\/%]\s*[\w(]/.test(t); }
+function myXP(){ const ok=M.filter(m=>m.check&&done[m.id]).length, b=done["1-5"]&&calcBonus15(codes["1-5"])?5:0, h=Object.keys(hints).filter(k=>k!=="free").length; return {ok,b,h,xp:ok*10+b-h*HINT_PEN}; }
+function clearOut(){ document.getElementById("out").innerHTML=""; }
+let fsv=17; function fs(d){ fsv=Math.max(12,Math.min(30,fsv+d*2)); document.documentElement.style.setProperty("--fs",fsv+"px"); }
+setInterval(saveCode,3000);
+
+/* ===== 에디터 편의: Tab, 자동 들여쓰기, Ctrl+Enter ===== */
+const ta=document.getElementById("code");
+ta.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();run();return;}
+  if(e.key==="Tab"){e.preventDefault();document.execCommand("insertText",false,"    ");return;}
+  if(e.key==="Enter"&&!e.isComposing){
+    const s=ta.selectionStart, before=ta.value.slice(0,s), line=before.split("\n").pop();
+    let ind=line.match(/^ */)[0]; if(/:\s*(#.*)?$/.test(line)) ind+="    ";
+    e.preventDefault(); document.execCommand("insertText",false,"\n"+ind);
+  }
+});
+
+/* ===== 파이썬(Pyodide) 불러오기 ===== */
+let py=null, outBuf="", sinceInput="", lastOut="";
+const out=document.getElementById("out");
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+window.pyOut=(s,isInput)=>{ s=String(s); lastOut+=isInput?"":s; if(isInput){outBuf+=`<span class="in">${esc(s)}</span>`;sinceInput="";} else {outBuf+=esc(s); sinceInput+=s;} };
+window.pyRecent=()=>{ const t=sinceInput; sinceInput=""; return t.length>400?"…"+t.slice(-400):t; };
+
+const SOURCES=["https://cdn.jsdelivr.net/npm/pyodide@0.27.7/","https://unpkg.com/pyodide@0.27.7/"];
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+async function boot(){
+  const st=document.getElementById("status");
+  for(const base of SOURCES){
+    try{
+      await loadScript(base+"pyodide.js");
+      py=await Promise.race([loadPyodide({indexURL:base}),new Promise((_,no)=>setTimeout(()=>no("timeout"),30000))]);
+      py.runPython(PY_RUNNER);
+      st.textContent="✅ 파이썬 준비 완료"; st.className="ready";
+      document.getElementById("runBtn").disabled=false; return;
+    }catch(e){ console.warn("load fail",base,e); }
+  }
+  st.textContent="❌ 불러오기 실패"; st.className="fail";
+  out.innerHTML=`<span class="errbox">파이썬을 불러오지 못했어요.\n① 미리보기 창(Claude 앱, 메신저 미리보기 등)에서는 실행되지 않아요. 파일을 내려받아 크롬이나 엣지로 직접 열어 주세요.\n② 그래도 안 되면 인터넷 연결(학교 방화벽)을 확인하세요.\n③ 대신 컴퓨터에 설치된 IDLE에 코드를 복사해서 실행할 수 있어요.</span>`;
+}
+
+const PY_RUNNER=`
+import sys, builtins, js, json, traceback
+FN = "<내 코드>"
+HINTS = {
+ "IndentationError": "들여쓰기 오류예요. if / for / while 다음 줄은 스페이스 4칸 들여 써야 하고, 같은 묶음은 같은 칸에 맞춰요.",
+ "TabError": "탭과 스페이스가 섞였어요. 스페이스 4칸으로 통일하세요.",
+ "SyntaxError": "문법 오류예요. 괄호·따옴표 짝, 줄 끝 콜론(:), = 와 == 를 확인하세요. ____ 빈칸이 남아 있지 않나요?",
+ "NameError": "이름 오류예요. 변수 이름 철자, 대소문자(print는 소문자), 글자에 따옴표를 붙였는지 확인하세요.",
+ "TypeError": "자료형 오류예요. 글자(문자열)와 숫자는 바로 더할 수 없어요. 숫자로 바꾸려면 int(), 글자로 바꾸려면 str()을 써요.",
+ "ValueError": "값 오류예요. 숫자가 필요한 곳에 글자를 입력하지 않았나요?",
+ "ZeroDivisionError": "0으로 나눌 수 없어요. 나누는 수를 확인하세요.",
+ "IndexError": "리스트 번호(인덱스)가 범위를 벗어났어요. 번호는 0부터 (개수-1)까지예요.",
+ "AttributeError": "점(.) 뒤의 기능 이름을 확인하세요. 예: random.randint, snacks.append",
+ "ModuleNotFoundError": "import 뒤 이름을 확인하세요.",
+}
+class LoopLimit(Exception): pass
+class Out:
+    def __init__(self): self.n = 0
+    def write(self, s):
+        self.n += len(s)
+        if self.n > 30000: raise LoopLimit("출력")
+        js.pyOut(s); return len(s)
+    def flush(self): pass
+def _input(msg=""):
+    msg = str(msg)
+    recent = js.pyRecent()
+    js.pyOut(msg)
+    v = js.prompt((recent + "\\n" if recent.strip() else "") + msg)
+    if v is None: raise KeyboardInterrupt()
+    js.pyOut(str(v) + "\\n", True)
+    return str(v)
+builtins.input = _input
+def run_user(src):
+    o = Out(); sys.stdout = o; sys.stderr = o
+    steps = [0]
+    def tracer(frame, event, arg):
+        if frame.f_code.co_filename != FN: return None
+        if event == "line":
+            steps[0] += 1
+            if steps[0] > 300000: raise LoopLimit("반복")
+        return tracer
+    res = {"ok": True}
+    try:
+        code = compile(src, FN, "exec")
+        sys.settrace(tracer)
+        exec(code, {"__name__": "__main__"})
+    except KeyboardInterrupt:
+        res = {"ok": False, "stop": True, "msg": "입력을 취소해서 실행을 멈췄어요."}
+    except LoopLimit as e:
+        res = {"ok": False, "name": "멈춤", "msg": ("⏱ 출력이 너무 많아서" if str(e)=="출력" else "⏱ 반복이 끝나지 않아서") + " 실행을 멈췄어요. 끝나지 않는 반복(무한 반복)이 있는지 확인하세요. 반복 조건의 변수가 바뀌고 있나요?"}
+    except SyntaxError as e:
+        name = type(e).__name__
+        res = {"ok": False, "name": name, "line": e.lineno, "raw": str(e.msg), "msg": HINTS.get(name, HINTS["SyntaxError"])}
+    except Exception as e:
+        name = type(e).__name__
+        ln = None
+        for fr in traceback.extract_tb(e.__traceback__):
+            if fr.filename == FN: ln = fr.lineno
+        res = {"ok": False, "name": name, "line": ln, "raw": str(e), "msg": HINTS.get(name, "오류가 났어요. 오류가 난 줄을 천천히 읽어 보세요.")}
+    finally:
+        sys.settrace(None)
+        sys.stdout = sys.__stdout__; sys.stderr = sys.__stderr__
+    return json.dumps(res, ensure_ascii=False)
+`;
+
+function run(){
+  if(!py) return;
+  saveCode();
+  const src=ta.value, btn=document.getElementById("runBtn");
+  btn.disabled=true; outBuf=""; sinceInput=""; lastOut="";
+  out.innerHTML='<span class="info">⏳ 실행 중…</span>';
+  setTimeout(()=>{
+    let res;
+    try{ py.globals.set("_src",src); res=JSON.parse(py.runPython("run_user(_src)")); }
+    catch(e){ res={ok:false,name:"오류",msg:String(e)}; }
+    let html=outBuf||(res.ok?'<span class="info">(출력된 내용이 없어요)</span>':"");
+    if(!res.ok){
+      if(res.stop) html+=`<span class="errbox">⏹ ${res.msg}</span>`;
+      else html+=`<span class="errbox">🐞 <b>${res.name}</b>${res.line?` — <b>${res.line}번째 줄</b>`:""}<br>${res.msg}${res.raw?`<br><small style="color:#7b241c">원래 메시지: ${esc(res.raw)}</small>`:""}</span>`;
+    }
+    out.innerHTML=html; out.scrollTop=out.scrollHeight;
+    const r=document.getElementById("result");
+    if(cur.check){
+      if(res.ok && cur.check(lastOut,src)){ r.className="ok"; r.textContent="🎉 미션 성공! "+cur.ok+" → 여권에 체크하세요"; if(!done[cur.id]){markDone(cur.id);buildNav();} hintLabel(); if(cur.id==="1-5"){ r.textContent+=calcBonus15(src)?"\n⭐ 숫자 계산 보너스 +5 XP 획득!":"\n💡 숫자 계산(예: 나이 + 1)을 넣으면 보너스 +5 XP!"; buildNav(); } }
+      else if(res.ok){ r.className="no"; r.textContent="🤔 실행은 됐어요. 미션 조건을 다시 확인해 보세요!"; }
+      else { r.className="no"; r.textContent="🐞 오류를 고치면 미션에 도전할 수 있어요."; }
+    }
+    btn.disabled=false;
+  },30);
+}
+
+boot();
+if(ONLINE){
+  const saved=JSON.parse(sessionStorage.getItem("pyexp_user")||"null");
+  document.body.classList.add("need-login");
+  if(saved){ document.getElementById("lsid").value=saved.sid; document.getElementById("lpin").value=saved.pin; doLogin(); }
+  else setTimeout(()=>document.getElementById("lsid").focus(),100);
+}else{ loadLocal(); select(M[0]); setSync("💾 이 PC에만 저장(파일로 연 상태)"); }
+</script>
+<script type="text/plain" id="escSrc"><!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦫 비버 마을 데이터 방탈출</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#14213d;color:#1e2a3a;min-height:100vh}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 20px;background:#0b132b;color:#fff;flex-wrap:wrap}
+  .top h1{margin:0;font-size:20px}
+  .locks{display:flex;gap:6px;margin-left:auto}
+  .lock{width:34px;height:34px;border-radius:8px;background:#3a4a6b;display:grid;place-items:center;font-size:18px}
+  .lock.open{background:#2ecc71} .lock.now{outline:3px solid #fca311}
+  .meta{font-size:14px;opacity:.9}
+  .card{max-width:980px;margin:22px auto;background:#fff;border-radius:18px;padding:26px 30px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .room-tag{display:inline-block;background:#fca311;color:#000;font-weight:800;padding:4px 12px;border-radius:20px;font-size:14px}
+  h2{margin:10px 0 6px;font-size:26px}
+  .story{font-size:17px;line-height:1.7;color:#334}
+  .q{background:#f1f5fb;border-left:5px solid #2f80ed;padding:12px 16px;border-radius:6px;font-size:18px;font-weight:700;margin:16px 0;line-height:1.6}
+  .ansrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .ansrow input{font-size:22px;padding:10px 14px;border:3px solid #ccd6e4;border-radius:10px;width:200px;text-align:center;font-weight:800;letter-spacing:3px}
+  .btn{border:0;border-radius:10px;padding:12px 20px;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+  .go{background:#fca311} .hint{background:#e8eef7}
+  .msg{font-size:17px;font-weight:700;min-height:26px;margin-top:10px}
+  .shake{animation:sh .4s} @keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .hintbox{display:none;margin-top:12px;background:#fff8e1;border:2px dashed #f0b400;padding:12px 16px;border-radius:10px;font-size:16px;line-height:1.6}
+  table.d{border-collapse:collapse;margin:10px 0;font-size:17px}
+  table.d th,table.d td{border:1px solid #c9d3e0;padding:8px 16px;text-align:center}
+  table.d th{background:#e9f0fa}
+  .pk{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .pk button{width:108px;padding:10px 6px;border-radius:12px;border:2px solid #c9d3e0;background:#fff;font-size:15px;cursor:pointer;font-family:inherit;line-height:1.4}
+  .pk button b{display:block;font-size:22px}
+  .pk button.A{background:#ffe0b2;border-color:#fb8c00}.pk button.B{background:#c8e6c9;border-color:#43a047}.pk button.C{background:#bbdefb;border-color:#1e88e5}
+  .rule{background:#fafafa;border:1px solid #ddd;border-radius:10px;padding:10px 16px;font-size:16px;line-height:1.7}
+  .bv{display:flex;align-items:flex-end;gap:4px;height:200px;margin:14px 0}
+  .bv .b{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:70px}
+  .bv .bar{width:56px;background:#8d6e63;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;color:#fff;font-weight:800;font-size:20px;padding-top:6px}
+  .bv .sw{width:34px;height:34px;border-radius:50%;border:2px solid #fca311;background:#fff7e6;cursor:pointer;font-size:16px;align-self:center;margin-bottom:40px}
+  .grid{display:grid;grid-template-columns:repeat(5,46px);gap:3px;margin:10px 0}
+  .grid div{width:46px;height:46px;border:1px solid #999;background:#fff;cursor:pointer}
+  .grid div.k{background:#222}
+  .codes{font-family:Consolas,monospace;font-size:19px;line-height:1.8}
+  .flex{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-start}
+  svg text{font-family:inherit}
+  .edge{cursor:pointer}
+  .who{background:#fff3cd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:16px}
+  .start{text-align:center}
+  .start input{font-size:22px;padding:10px;border-radius:10px;border:3px solid #ccd6e4;text-align:center;width:300px}
+  .cert{text-align:center;border:6px double #fca311;border-radius:16px;padding:30px}
+  .cert .big{font-size:40px;font-weight:900;margin:10px 0}
+  ul.rules{font-size:17px;line-height:1.9;text-align:left;display:inline-block}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>🦫 비버 마을 데이터 방탈출</h1>
+  <span class="meta" id="meta"></span>
+  <div class="locks" id="locks"></div>
+</div>
+<div class="card" id="stage"></div>
+
+<script>
+/* 정답은 해시로만 저장(학생이 소스 보기로 바로 못 보게). 정답·해설은 교사용 문서 참고 */
+const H=s=>{s=String(s).trim().toUpperCase().replace(/[\s,]/g,"");let x=5381;for(const c of s)x=((x*33)^c.codePointAt(0))>>>0;return x.toString(36)};
+const S={team:"",room:0,start:0,hints:0,wrong:0,open:[]};
+const R=[
+{t:"택배 분류 창고",tag:"방 1 · 분류와 조건",
+ story:"비버 택배 회사에 택배 8개가 쌓였어요. 분류 로봇이 고장 나서, 여러분이 <b>로봇의 규칙</b>대로 분류해야 해요.",
+ body:()=>`<div class="rule">🤖 <b>분류 규칙</b><br>
+  만약 무게가 <b>5kg 이상</b>이면 → <b>A 상자</b><br>
+  아니면, 만약 지역이 <b>강마을</b>이면 → <b>B 상자</b><br>
+  아니면 → <b>C 상자</b></div>
+  <p>택배를 클릭하면 A → B → C 순서로 바뀌어요. (연습용, 채점과 무관)</p>
+  <div class="pk" id="pk"></div><div id="pkc" style="font-weight:700"></div>`,
+ init:()=>{const P=[[3,"강"],[7,"숲"],[2,"숲"],[5,"강"],[4,"강"],[9,"강"],[1,"숲"],[6,"숲"]];const box=document.getElementById("pk");const st=P.map(()=>"");
+   const upd=()=>{const c={A:0,B:0,C:0};st.forEach(v=>v&&c[v]++);document.getElementById("pkc").textContent=`A: ${c.A}개  B: ${c.B}개  C: ${c.C}개`;};
+   P.forEach((p,i)=>{const b=document.createElement("button");b.innerHTML=`📦 ${i+1}번<b>${p[0]}kg</b>${p[1]}마을`;b.onclick=()=>{st[i]={"":"A",A:"B",B:"C",C:""}[st[i]];b.className=st[i];upd();};box.appendChild(b);});upd();},
+ q:"A, B, C 상자에 들어가는 택배 개수를 차례로 붙여 쓰세요. (예: 3, 4, 1개면 341)",
+ hint:"5kg '이상'은 5kg도 포함해요! 4번 택배(5kg, 강마을)는 어느 상자일까요? 조건은 위에서부터 차례로 확인해요.",
+ a:"3748nl"},
+{t:"비버 매점의 비밀 장부",tag:"방 2 · 표 해석과 규칙",
+ story:"비버 매점 사장님이 아이스크림 판매 기록을 남겼어요. 기록 속에 숨은 <b>규칙</b>을 찾으면 내일 판매량을 예측할 수 있어요.",
+ body:()=>`<table class="d"><tr><th>날</th><th>기온</th><th>날씨</th><th>아이스크림 판매(개)</th></tr>
+  <tr><td>1일</td><td>10℃</td><td>☀️ 맑음</td><td>12</td></tr>
+  <tr><td>2일</td><td>15℃</td><td>☀️ 맑음</td><td>22</td></tr>
+  <tr><td>3일</td><td>20℃</td><td>🌧️ 비</td><td>16</td></tr>
+  <tr><td>4일</td><td>25℃</td><td>☀️ 맑음</td><td>42</td></tr>
+  <tr><td>5일</td><td>20℃</td><td>☀️ 맑음</td><td>32</td></tr>
+  <tr><td>6일</td><td>15℃</td><td>🌧️ 비</td><td>11</td></tr></table>`,
+ q:"내일은 기온 30℃, 비 오는 날이에요. 아이스크림은 몇 개 팔릴까요?",
+ hint:"① 맑은 날만 보면, 기온이 5℃ 오를 때마다 판매량이 얼마씩 늘어날까요? ② 같은 기온의 맑은 날과 비 오는 날을 비교해 보세요. (20℃: 32개 ↔ 16개)",
+ a:"3hl4x"},
+{t:"비버 줄 세우기",tag:"방 3 · 정렬",
+ story:"단체 사진을 찍으려고 비버 5마리를 <b>키가 작은 순서</b>(왼쪽부터 1, 2, 3, 4, 5)로 세우려 해요. 단, 비버들은 <b>바로 옆 친구와만</b> 자리를 바꿀 수 있어요.",
+ body:()=>`<p>⇄ 버튼을 누르면 이웃한 두 비버가 자리를 바꿔요. 직접 실험해 보세요! <button class="btn hint" onclick="R[2].reset()">↺ 처음으로</button></p>
+  <div class="bv" id="bv"></div><div id="swc" style="font-weight:700;font-size:18px"></div>`,
+ init:()=>{R[2].reset();},
+ reset:()=>{const a=[4,2,5,1,3];let n=0;const bv=document.getElementById("bv");
+   const draw=()=>{bv.innerHTML="";a.forEach((v,i)=>{if(i>0){const s=document.createElement("button");s.className="sw";s.textContent="⇄";s.onclick=()=>{[a[i-1],a[i]]=[a[i],a[i-1]];n++;draw();};bv.appendChild(s);}
+     bv.insertAdjacentHTML("beforeend",`<div class="b"><div class="bar" style="height:${30+v*30}px">${v}</div>🦫</div>`);});
+     const ok=a.join("")==="12345";document.getElementById("swc").textContent=`바꾼 횟수: ${n}번 ${ok?"— 정렬 완료! 이게 최소일까요?":""}`;};draw();},
+ q:"키 순서로 세우려면 자리 바꾸기를 '최소' 몇 번 해야 할까요?",
+ hint:"순서가 거꾸로 된 두 비버 쌍(왼쪽이 더 큰 쌍)을 모두 세어 보세요. 한 번 자리를 바꿀 때 이런 쌍은 딱 1개만 줄어들어요. 예: 4는 오른쪽의 2, 1, 3보다 크니까 3쌍!",
+ a:"3t03"},
+{t:"수상한 그래프",tag:"방 4 · 그래프 해석",
+ story:"학교 신문에 '<b>2반, 1반보다 독서량 압도적!</b>'이라는 기사가 실렸어요. 기사에 실린 그래프를 꼼꼼히 살펴보세요.",
+ body:()=>`<div class="flex"><svg width="360" height="300" viewBox="0 0 360 300">
+  <line x1="60" y1="20" x2="60" y2="260" stroke="#333" stroke-width="2"/><line x1="60" y1="260" x2="340" y2="260" stroke="#333" stroke-width="2"/>
+  ${[96,97,98,99,100,101].map((v,i)=>`<line x1="55" y1="${260-i*44}" x2="340" y2="${260-i*44}" stroke="#e3e3e3"/><text x="48" y="${265-i*44}" text-anchor="end" font-size="14">${v}</text>`).join("")}
+  <rect x="100" y="${260-2*44}" width="80" height="${2*44}" fill="#90a4ae"/><rect x="220" y="${260-4*44}" width="80" height="${4*44}" fill="#e53935"/>
+  <text x="140" y="282" text-anchor="middle" font-size="16">1반</text><text x="260" y="282" text-anchor="middle" font-size="16">2반</text>
+  <text x="140" y="${250-2*44}" text-anchor="middle" font-size="15" font-weight="700">98권</text><text x="260" y="${250-4*44}" text-anchor="middle" font-size="15" font-weight="700">100권</text>
+  <text x="14" y="140" font-size="13" transform="rotate(-90 14 140)">읽은 책(권)</text></svg>
+  <div class="rule" style="max-width:520px">① 2반은 1반보다 책을 2배 많이 읽었다.<br>② 2반은 1반보다 책을 2권 더 읽었다.<br>③ 1반은 2반의 절반 정도만 읽었다.<br>④ 막대 길이를 비교하면 두 반의 정확한 비율을 알 수 있다.</div></div>`,
+ q:"그래프를 보고 '올바른' 해석의 번호를 쓰세요.",
+ hint:"세로축(y축)의 눈금이 0부터 시작하나요? 막대 길이가 아니라 숫자를 직접 비교해 보세요.",
+ a:"3t07"},
+{t:"암호 그림 압축기",tag:"방 5 · 데이터 표현(압축)",
+ story:"비버 통신국은 흑백 그림을 <b>숫자로 압축</b>해 보내요. 각 줄의 숫자는 <b>왼쪽부터 흰 칸 개수, 검은 칸 개수, 흰 칸 개수…</b>를 번갈아 나타내요. 항상 <b>흰 칸 개수부터</b> 시작하고, 0이면 검은 칸으로 시작한다는 뜻이에요.",
+ body:()=>`<div class="flex"><div><div class="rule">📘 예시: <b>2, 1, 2</b> → □□■□□<br>📘 예시: <b>0, 2, 3</b> → ■■□□□</div>
+  <p><b>도착한 암호</b></p><div class="codes">1줄: 0, 1, 3, 1<br>2줄: 0, 1, 3, 1<br>3줄: 0, 5<br>4줄: 0, 1, 3, 1<br>5줄: 0, 1, 3, 1</div></div>
+  <div><p>칸을 클릭해 그림을 복원하세요.</p><div class="grid" id="grid"></div><button class="btn hint" onclick="document.querySelectorAll('#grid div').forEach(d=>d.className='')">지우기</button></div></div>`,
+ init:()=>{const g=document.getElementById("grid");for(let i=0;i<25;i++){const d=document.createElement("div");d.onclick=()=>d.classList.toggle("k");g.appendChild(d);}},
+ q:"복원한 그림은 어떤 알파벳일까요? (영어 대문자 1글자)",
+ hint:"1줄 '0, 1, 3, 1'은 흰 칸 0개 → 검은 칸 1개 → 흰 칸 3개 → 검은 칸 1개예요. 즉 ■□□□■",
+ a:"3t2l"},
+{t:"마을 연결 프로젝트",tag:"방 6 · 최소 비용 연결",
+ story:"비버 마을 5곳(A~E)을 통신선으로 연결하려 해요. 선마다 설치 비용(숫자)이 달라요. <b>모든 마을이 서로 연락할 수 있게</b> 하되(직접이든 다른 마을을 거쳐서든), <b>비용의 합이 가장 적게</b> 만들어야 해요.",
+ body:()=>`<p>선을 클릭하면 설치/취소돼요. 직접 실험해 보세요!</p><div class="flex"><svg id="mst" width="460" height="320" viewBox="0 0 460 320"></svg>
+  <div class="rule" id="mstinfo" style="min-width:220px"></div></div>`,
+ init:()=>{const N={A:[70,60],B:[250,40],C:[200,180],D:[400,150],E:[330,280]};
+   const E=[["A","B",4],["A","C",1],["B","C",2],["B","D",5],["C","D",8],["C","E",6],["D","E",3]];const on=E.map(()=>false);const sv=document.getElementById("mst");
+   const draw=()=>{let h="";E.forEach((e,i)=>{const[a,b,w]=e,[x1,y1]=N[a],[x2,y2]=N[b];h+=`<g class="edge" onclick="R[5].tg(${i})"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on[i]?"#e53935":"#b0bec5"}" stroke-width="${on[i]?8:5}"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>
+       <circle cx="${(x1+x2)/2}" cy="${(y1+y2)/2}" r="15" fill="#fff" stroke="#555"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2+6}" text-anchor="middle" font-size="16" font-weight="800">${w}</text></g>`;});
+     for(const k in N)h+=`<circle cx="${N[k][0]}" cy="${N[k][1]}" r="24" fill="#fca311"/><text x="${N[k][0]}" y="${N[k][1]+7}" text-anchor="middle" font-size="20" font-weight="900">${k}</text>`;sv.innerHTML=h;
+     const p={};const f=x=>p[x]===undefined||p[x]===x?(p[x]=x):(p[x]=f(p[x]));E.forEach((e,i)=>{if(on[i])p[f(e[0])]=f(e[1]);});
+     const roots=new Set(Object.keys(N).map(f));const sum=E.reduce((s,e,i)=>s+(on[i]?e[2]:0),0);
+     document.getElementById("mstinfo").innerHTML=`설치한 선: ${on.filter(x=>x).length}개<br>비용 합계: <b style="font-size:22px">${sum}</b><br>${roots.size===1?"✅ 모든 마을 연결됨!":"❌ 아직 끊긴 마을이 있어요"}`;};
+   R[5].tg=i=>{on[i]=!on[i];draw();};draw();},
+ q:"모든 마을을 연결하는 최소 비용 합계는 얼마일까요?",
+ hint:"가장 싼 선부터 하나씩 골라 보세요. 단, 이미 연결된 마을끼리 다시 잇는 선(빙 도는 고리)은 건너뛰어요! 마을이 5개면 선은 몇 개면 충분할까요?",
+ a:"3hl45"}
+];
+
+const fmt=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}분 ${String(s%60).padStart(2,"0")}초`;};
+function locks(){document.getElementById("locks").innerHTML=R.map((r,i)=>`<div class="lock ${S.open[i]?"open":""} ${i===S.room&&S.start&&!S.open[i]?"now":""}">${S.open[i]?"🔓":"🔒"}</div>`).join("");}
+setInterval(()=>{if(S.start&&!S.end)document.getElementById("meta").textContent=`팀: ${S.team} · ⏱ ${fmt(Date.now()-S.start)} · 💡 힌트 ${S.hints}회`;},500);
+
+function intro(){
+  document.getElementById("stage").innerHTML=`<div class="start"><h2>🦫 비버 마을에 갇혔다!</h2>
+  <p class="story">비버 마을의 6개 방에는 각각 <b>데이터 자물쇠</b>가 걸려 있어요.<br>문제를 풀어 정답을 입력하면 다음 방 문이 열려요.</p>
+  <ul class="rules"><li>팀원끼리 <b>1번·2번·3번</b>을 정해요. 방마다 <b>설명 담당</b>이 바뀌어요.</li><li>설명 담당이 풀이를 설명하고, 팀원 모두가 동의하면 정답을 입력해요.</li><li>💡 힌트를 열면 팀 XP <b>-3점</b> (선생님이 기록해요)</li><li>틀려도 괜찮아요. 다시 생각해서 도전!</li><li>풀이 과정은 <b>탐험 여권 4관문</b>에 적어요.</li></ul><br>
+  <input id="team" placeholder="탐험대 이름" maxlength="15"><br><br><input id="members" placeholder="팀원 학번 3~4명 (예: 10301, 10302, 10303)" style="width:420px;font-size:18px"><br><span style="font-size:14px;color:#667">팀원 학번을 적으면 모두의 기록에 방탈출 결과가 남아요.</span><br><br><button class="btn go" onclick="begin()">🚪 탈출 시작!</button></div>`;locks();
+}
+function begin(){const t=document.getElementById("team").value.trim();if(!t){alert("탐험대 이름을 입력하세요!");return;}S.team=t;S.members=(document.getElementById("members").value.match(/\d{4,6}/g)||[]);S.start=Date.now();show();report();}
+function show(){
+  const i=S.room,r=R[i];locks();
+  document.getElementById("stage").innerHTML=`<span class="room-tag">${r.tag}</span><h2>${r.t}</h2>
+   <div class="who">🎤 이 방 <b>설명 담당: ${(i%((S.members||[]).length===4?4:3))+1}번 팀원</b> — 정답을 입력하기 전에 팀에게 풀이를 설명해요. 선생님이 물어볼 수도 있어요!</div>
+   <div class="story">${r.story}</div>${r.body()}
+   <div class="q">❓ ${r.q}</div>
+   <div class="ansrow"><input id="ans" autocomplete="off" placeholder="정답"><button class="btn go" onclick="check()">🔑 열기</button><button class="btn hint" onclick="hint()">💡 힌트 (-3 XP)</button></div>
+   <div class="msg" id="msg"></div><div class="hintbox" id="hb">💡 ${r.hint}</div>`;
+  r.init&&r.init();
+  const a=document.getElementById("ans");a.focus();a.onkeydown=e=>{if(e.key==="Enter")check();};
+}
+function hint(){const hb=document.getElementById("hb");if(hb.style.display!=="block"){S.hints++;hb.style.display="block";report();}}
+function check(){
+  const a=document.getElementById("ans"),m=document.getElementById("msg");
+  if(!a.value.trim())return;
+  if(H(a.value)===R[S.room].a){
+    S.open[S.room]=true;m.style.color="#1e8449";m.textContent="🔓 철컥! 문이 열렸어요!";locks();
+    setTimeout(()=>{S.room++;S.room<R.length?(show(),report()):finish();},900);
+  }else{
+    S.wrong++;m.style.color="#c0392b";m.textContent="🔒 자물쇠가 꿈쩍도 안 해요. 다시 생각해 보세요!";
+    const c=document.getElementById("stage");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");a.select();
+  }
+}
+function finish(){
+  S.end=S.end||Date.now();locks();report();
+  document.getElementById("meta").textContent=`팀: ${S.team} · 탈출 완료`;
+  document.getElementById("stage").innerHTML=`<div class="cert"><div style="font-size:60px">🏆</div><div class="big">${S.team} 탐험대 탈출 성공!</div>
+  <p class="story">탈출 시간 <b>${fmt(S.end-S.start)}</b> · 힌트 <b>${S.hints}회</b> · 오답 시도 <b>${S.wrong}회</b><br>${new Date().toLocaleString("ko-KR")}</p>
+  <p class="story">🎖️ 이 화면을 선생님께 보여주고 <b>🦫 사고력 챌린저 배지</b>를 받으세요!<br>그리고 여권에 <b>가장 어려웠던 방과 우리 팀의 풀이 전략</b>을 적어요.</p></div>`;
+}
+const P=(window.parent&&window.parent!==window)?window.parent:null;
+function report(){try{if(P&&P.escSave)P.escSave({team:S.team,members:S.members||[],room:S.room,open:S.open,hints:S.hints,wrong:S.wrong,elapsed:(S.end||Date.now())-S.start,finished:!!S.end,endAt:S.end?new Date(S.end).toISOString():null});}catch(e){}}
+const SV=P&&P.escSaved;
+if(SV&&SV.team){Object.assign(S,{team:SV.team,members:SV.members||[],room:SV.room||0,open:SV.open||[],hints:SV.hints||0,wrong:SV.wrong||0});S.start=Date.now()-(SV.elapsed||0);if(SV.finished){S.end=S.start+(SV.elapsed||0);finish();}else show();}
+else intro();
+<\/script>
+</body>
+</html>
+</script>
+</body>
+</html>
