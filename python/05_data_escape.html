@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦫 비버 마을 데이터 방탈출</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#14213d;color:#1e2a3a;min-height:100vh}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 20px;background:#0b132b;color:#fff;flex-wrap:wrap}
+  .top h1{margin:0;font-size:20px}
+  .locks{display:flex;gap:6px;margin-left:auto}
+  .lock{width:34px;height:34px;border-radius:8px;background:#3a4a6b;display:grid;place-items:center;font-size:18px}
+  .lock.open{background:#2ecc71} .lock.now{outline:3px solid #fca311}
+  .meta{font-size:14px;opacity:.9}
+  .card{max-width:980px;margin:22px auto;background:#fff;border-radius:18px;padding:26px 30px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .room-tag{display:inline-block;background:#fca311;color:#000;font-weight:800;padding:4px 12px;border-radius:20px;font-size:14px}
+  h2{margin:10px 0 6px;font-size:26px}
+  .story{font-size:17px;line-height:1.7;color:#334}
+  .q{background:#f1f5fb;border-left:5px solid #2f80ed;padding:12px 16px;border-radius:6px;font-size:18px;font-weight:700;margin:16px 0;line-height:1.6}
+  .ansrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .ansrow input{font-size:22px;padding:10px 14px;border:3px solid #ccd6e4;border-radius:10px;width:200px;text-align:center;font-weight:800;letter-spacing:3px}
+  .btn{border:0;border-radius:10px;padding:12px 20px;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+  .go{background:#fca311} .hint{background:#e8eef7}
+  .msg{font-size:17px;font-weight:700;min-height:26px;margin-top:10px}
+  .shake{animation:sh .4s} @keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .hintbox{display:none;margin-top:12px;background:#fff8e1;border:2px dashed #f0b400;padding:12px 16px;border-radius:10px;font-size:16px;line-height:1.6}
+  table.d{border-collapse:collapse;margin:10px 0;font-size:17px}
+  table.d th,table.d td{border:1px solid #c9d3e0;padding:8px 16px;text-align:center}
+  table.d th{background:#e9f0fa}
+  .pk{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .pk button{width:108px;padding:10px 6px;border-radius:12px;border:2px solid #c9d3e0;background:#fff;font-size:15px;cursor:pointer;font-family:inherit;line-height:1.4}
+  .pk button b{display:block;font-size:22px}
+  .pk button.A{background:#ffe0b2;border-color:#fb8c00}.pk button.B{background:#c8e6c9;border-color:#43a047}.pk button.C{background:#bbdefb;border-color:#1e88e5}
+  .rule{background:#fafafa;border:1px solid #ddd;border-radius:10px;padding:10px 16px;font-size:16px;line-height:1.7}
+  .bv{display:flex;align-items:flex-end;gap:4px;height:200px;margin:14px 0}
+  .bv .b{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:70px}
+  .bv .bar{width:56px;background:#8d6e63;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;color:#fff;font-weight:800;font-size:20px;padding-top:6px}
+  .bv .sw{width:34px;height:34px;border-radius:50%;border:2px solid #fca311;background:#fff7e6;cursor:pointer;font-size:16px;align-self:center;margin-bottom:40px}
+  .grid{display:grid;grid-template-columns:repeat(5,46px);gap:3px;margin:10px 0}
+  .grid div{width:46px;height:46px;border:1px solid #999;background:#fff;cursor:pointer}
+  .grid div.k{background:#222}
+  .codes{font-family:Consolas,monospace;font-size:19px;line-height:1.8}
+  .flex{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-start}
+  svg text{font-family:inherit}
+  .edge{cursor:pointer}
+  .who{background:#fff3cd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:16px}
+  .start{text-align:center}
+  .start input{font-size:22px;padding:10px;border-radius:10px;border:3px solid #ccd6e4;text-align:center;width:300px}
+  .cert{text-align:center;border:6px double #fca311;border-radius:16px;padding:30px}
+  .cert .big{font-size:40px;font-weight:900;margin:10px 0}
+  ul.rules{font-size:17px;line-height:1.9;text-align:left;display:inline-block}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>🦫 비버 마을 데이터 방탈출</h1>
+  <span class="meta" id="meta"></span>
+  <div class="locks" id="locks"></div>
+</div>
+<div class="card" id="stage"></div>
+
+<script>
+/* 정답은 해시로만 저장(학생이 소스 보기로 바로 못 보게). 정답·해설은 교사용 문서 참고 */
+const H=s=>{s=String(s).trim().toUpperCase().replace(/[\s,]/g,"");let x=5381;for(const c of s)x=((x*33)^c.codePointAt(0))>>>0;return x.toString(36)};
+const S={team:"",room:0,start:0,hints:0,wrong:0,open:[]};
+const R=[
+{t:"택배 분류 창고",tag:"방 1 · 분류와 조건",
+ story:"비버 택배 회사에 택배 8개가 쌓였어요. 분류 로봇이 고장 나서, 여러분이 <b>로봇의 규칙</b>대로 분류해야 해요.",
+ body:()=>`<div class="rule">🤖 <b>분류 규칙</b><br>
+  만약 무게가 <b>5kg 이상</b>이면 → <b>A 상자</b><br>
+  아니면, 만약 지역이 <b>강마을</b>이면 → <b>B 상자</b><br>
+  아니면 → <b>C 상자</b></div>
+  <p>택배를 클릭하면 A → B → C 순서로 바뀌어요. (연습용, 채점과 무관)</p>
+  <div class="pk" id="pk"></div><div id="pkc" style="font-weight:700"></div>`,
+ init:()=>{const P=[[3,"강"],[7,"숲"],[2,"숲"],[5,"강"],[4,"강"],[9,"강"],[1,"숲"],[6,"숲"]];const box=document.getElementById("pk");const st=P.map(()=>"");
+   const upd=()=>{const c={A:0,B:0,C:0};st.forEach(v=>v&&c[v]++);document.getElementById("pkc").textContent=`A: ${c.A}개  B: ${c.B}개  C: ${c.C}개`;};
+   P.forEach((p,i)=>{const b=document.createElement("button");b.innerHTML=`📦 ${i+1}번<b>${p[0]}kg</b>${p[1]}마을`;b.onclick=()=>{st[i]={"":"A",A:"B",B:"C",C:""}[st[i]];b.className=st[i];upd();};box.appendChild(b);});upd();},
+ q:"A, B, C 상자에 들어가는 택배 개수를 차례로 붙여 쓰세요. (예: 3, 4, 1개면 341)",
+ hint:"5kg '이상'은 5kg도 포함해요! 4번 택배(5kg, 강마을)는 어느 상자일까요? 조건은 위에서부터 차례로 확인해요.",
+ a:"3748nl"},
+{t:"비버 매점의 비밀 장부",tag:"방 2 · 표 해석과 규칙",
+ story:"비버 매점 사장님이 아이스크림 판매 기록을 남겼어요. 기록 속에 숨은 <b>규칙</b>을 찾으면 내일 판매량을 예측할 수 있어요.",
+ body:()=>`<table class="d"><tr><th>날</th><th>기온</th><th>날씨</th><th>아이스크림 판매(개)</th></tr>
+  <tr><td>1일</td><td>10℃</td><td>☀️ 맑음</td><td>12</td></tr>
+  <tr><td>2일</td><td>15℃</td><td>☀️ 맑음</td><td>22</td></tr>
+  <tr><td>3일</td><td>20℃</td><td>🌧️ 비</td><td>16</td></tr>
+  <tr><td>4일</td><td>25℃</td><td>☀️ 맑음</td><td>42</td></tr>
+  <tr><td>5일</td><td>20℃</td><td>☀️ 맑음</td><td>32</td></tr>
+  <tr><td>6일</td><td>15℃</td><td>🌧️ 비</td><td>11</td></tr></table>`,
+ q:"내일은 기온 30℃, 비 오는 날이에요. 아이스크림은 몇 개 팔릴까요?",
+ hint:"① 맑은 날만 보면, 기온이 5℃ 오를 때마다 판매량이 얼마씩 늘어날까요? ② 같은 기온의 맑은 날과 비 오는 날을 비교해 보세요. (20℃: 32개 ↔ 16개)",
+ a:"3hl4x"},
+{t:"비버 줄 세우기",tag:"방 3 · 정렬",
+ story:"단체 사진을 찍으려고 비버 5마리를 <b>키가 작은 순서</b>(왼쪽부터 1, 2, 3, 4, 5)로 세우려 해요. 단, 비버들은 <b>바로 옆 친구와만</b> 자리를 바꿀 수 있어요.",
+ body:()=>`<p>⇄ 버튼을 누르면 이웃한 두 비버가 자리를 바꿔요. 직접 실험해 보세요! <button class="btn hint" onclick="R[2].reset()">↺ 처음으로</button></p>
+  <div class="bv" id="bv"></div><div id="swc" style="font-weight:700;font-size:18px"></div>`,
+ init:()=>{R[2].reset();},
+ reset:()=>{const a=[4,2,5,1,3];let n=0;const bv=document.getElementById("bv");
+   const draw=()=>{bv.innerHTML="";a.forEach((v,i)=>{if(i>0){const s=document.createElement("button");s.className="sw";s.textContent="⇄";s.onclick=()=>{[a[i-1],a[i]]=[a[i],a[i-1]];n++;draw();};bv.appendChild(s);}
+     bv.insertAdjacentHTML("beforeend",`<div class="b"><div class="bar" style="height:${30+v*30}px">${v}</div>🦫</div>`);});
+     const ok=a.join("")==="12345";document.getElementById("swc").textContent=`바꾼 횟수: ${n}번 ${ok?"— 정렬 완료! 이게 최소일까요?":""}`;};draw();},
+ q:"키 순서로 세우려면 자리 바꾸기를 '최소' 몇 번 해야 할까요?",
+ hint:"순서가 거꾸로 된 두 비버 쌍(왼쪽이 더 큰 쌍)을 모두 세어 보세요. 한 번 자리를 바꿀 때 이런 쌍은 딱 1개만 줄어들어요. 예: 4는 오른쪽의 2, 1, 3보다 크니까 3쌍!",
+ a:"3t03"},
+{t:"수상한 그래프",tag:"방 4 · 그래프 해석",
+ story:"학교 신문에 '<b>2반, 1반보다 독서량 압도적!</b>'이라는 기사가 실렸어요. 기사에 실린 그래프를 꼼꼼히 살펴보세요.",
+ body:()=>`<div class="flex"><svg width="360" height="300" viewBox="0 0 360 300">
+  <line x1="60" y1="20" x2="60" y2="260" stroke="#333" stroke-width="2"/><line x1="60" y1="260" x2="340" y2="260" stroke="#333" stroke-width="2"/>
+  ${[96,97,98,99,100,101].map((v,i)=>`<line x1="55" y1="${260-i*44}" x2="340" y2="${260-i*44}" stroke="#e3e3e3"/><text x="48" y="${265-i*44}" text-anchor="end" font-size="14">${v}</text>`).join("")}
+  <rect x="100" y="${260-2*44}" width="80" height="${2*44}" fill="#90a4ae"/><rect x="220" y="${260-4*44}" width="80" height="${4*44}" fill="#e53935"/>
+  <text x="140" y="282" text-anchor="middle" font-size="16">1반</text><text x="260" y="282" text-anchor="middle" font-size="16">2반</text>
+  <text x="140" y="${250-2*44}" text-anchor="middle" font-size="15" font-weight="700">98권</text><text x="260" y="${250-4*44}" text-anchor="middle" font-size="15" font-weight="700">100권</text>
+  <text x="14" y="140" font-size="13" transform="rotate(-90 14 140)">읽은 책(권)</text></svg>
+  <div class="rule" style="max-width:520px">① 2반은 1반보다 책을 2배 많이 읽었다.<br>② 2반은 1반보다 책을 2권 더 읽었다.<br>③ 1반은 2반의 절반 정도만 읽었다.<br>④ 막대 길이를 비교하면 두 반의 정확한 비율을 알 수 있다.</div></div>`,
+ q:"그래프를 보고 '올바른' 해석의 번호를 쓰세요.",
+ hint:"세로축(y축)의 눈금이 0부터 시작하나요? 막대 길이가 아니라 숫자를 직접 비교해 보세요.",
+ a:"3t07"},
+{t:"암호 그림 압축기",tag:"방 5 · 데이터 표현(압축)",
+ story:"비버 통신국은 흑백 그림을 <b>숫자로 압축</b>해 보내요. 각 줄의 숫자는 <b>왼쪽부터 흰 칸 개수, 검은 칸 개수, 흰 칸 개수…</b>를 번갈아 나타내요. 항상 <b>흰 칸 개수부터</b> 시작하고, 0이면 검은 칸으로 시작한다는 뜻이에요.",
+ body:()=>`<div class="flex"><div><div class="rule">📘 예시: <b>2, 1, 2</b> → □□■□□<br>📘 예시: <b>0, 2, 3</b> → ■■□□□</div>
+  <p><b>도착한 암호</b></p><div class="codes">1줄: 0, 1, 3, 1<br>2줄: 0, 1, 3, 1<br>3줄: 0, 5<br>4줄: 0, 1, 3, 1<br>5줄: 0, 1, 3, 1</div></div>
+  <div><p>칸을 클릭해 그림을 복원하세요.</p><div class="grid" id="grid"></div><button class="btn hint" onclick="document.querySelectorAll('#grid div').forEach(d=>d.className='')">지우기</button></div></div>`,
+ init:()=>{const g=document.getElementById("grid");for(let i=0;i<25;i++){const d=document.createElement("div");d.onclick=()=>d.classList.toggle("k");g.appendChild(d);}},
+ q:"복원한 그림은 어떤 알파벳일까요? (영어 대문자 1글자)",
+ hint:"1줄 '0, 1, 3, 1'은 흰 칸 0개 → 검은 칸 1개 → 흰 칸 3개 → 검은 칸 1개예요. 즉 ■□□□■",
+ a:"3t2l"},
+{t:"마을 연결 프로젝트",tag:"방 6 · 최소 비용 연결",
+ story:"비버 마을 5곳(A~E)을 통신선으로 연결하려 해요. 선마다 설치 비용(숫자)이 달라요. <b>모든 마을이 서로 연락할 수 있게</b> 하되(직접이든 다른 마을을 거쳐서든), <b>비용의 합이 가장 적게</b> 만들어야 해요.",
+ body:()=>`<p>선을 클릭하면 설치/취소돼요. 직접 실험해 보세요!</p><div class="flex"><svg id="mst" width="460" height="320" viewBox="0 0 460 320"></svg>
+  <div class="rule" id="mstinfo" style="min-width:220px"></div></div>`,
+ init:()=>{const N={A:[70,60],B:[250,40],C:[200,180],D:[400,150],E:[330,280]};
+   const E=[["A","B",4],["A","C",1],["B","C",2],["B","D",5],["C","D",8],["C","E",6],["D","E",3]];const on=E.map(()=>false);const sv=document.getElementById("mst");
+   const draw=()=>{let h="";E.forEach((e,i)=>{const[a,b,w]=e,[x1,y1]=N[a],[x2,y2]=N[b];h+=`<g class="edge" onclick="R[5].tg(${i})"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on[i]?"#e53935":"#b0bec5"}" stroke-width="${on[i]?8:5}"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22"/>
+       <circle cx="${(x1+x2)/2}" cy="${(y1+y2)/2}" r="15" fill="#fff" stroke="#555"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2+6}" text-anchor="middle" font-size="16" font-weight="800">${w}</text></g>`;});
+     for(const k in N)h+=`<circle cx="${N[k][0]}" cy="${N[k][1]}" r="24" fill="#fca311"/><text x="${N[k][0]}" y="${N[k][1]+7}" text-anchor="middle" font-size="20" font-weight="900">${k}</text>`;sv.innerHTML=h;
+     const p={};const f=x=>p[x]===undefined||p[x]===x?(p[x]=x):(p[x]=f(p[x]));E.forEach((e,i)=>{if(on[i])p[f(e[0])]=f(e[1]);});
+     const roots=new Set(Object.keys(N).map(f));const sum=E.reduce((s,e,i)=>s+(on[i]?e[2]:0),0);
+     document.getElementById("mstinfo").innerHTML=`설치한 선: ${on.filter(x=>x).length}개<br>비용 합계: <b style="font-size:22px">${sum}</b><br>${roots.size===1?"✅ 모든 마을 연결됨!":"❌ 아직 끊긴 마을이 있어요"}`;};
+   R[5].tg=i=>{on[i]=!on[i];draw();};draw();},
+ q:"모든 마을을 연결하는 최소 비용 합계는 얼마일까요?",
+ hint:"가장 싼 선부터 하나씩 골라 보세요. 단, 이미 연결된 마을끼리 다시 잇는 선(빙 도는 고리)은 건너뛰어요! 마을이 5개면 선은 몇 개면 충분할까요?",
+ a:"3hl45"}
+];
+
+const fmt=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}분 ${String(s%60).padStart(2,"0")}초`;};
+function locks(){document.getElementById("locks").innerHTML=R.map((r,i)=>`<div class="lock ${S.open[i]?"open":""} ${i===S.room&&S.start&&!S.open[i]?"now":""}">${S.open[i]?"🔓":"🔒"}</div>`).join("");}
+setInterval(()=>{if(S.start&&!S.end)document.getElementById("meta").textContent=`팀: ${S.team} · ⏱ ${fmt(Date.now()-S.start)} · 💡 힌트 ${S.hints}회`;},500);
+
+function intro(){
+  document.getElementById("stage").innerHTML=`<div class="start"><h2>🦫 비버 마을에 갇혔다!</h2>
+  <p class="story">비버 마을의 6개 방에는 각각 <b>데이터 자물쇠</b>가 걸려 있어요.<br>문제를 풀어 정답을 입력하면 다음 방 문이 열려요.</p>
+  <ul class="rules"><li>팀원끼리 <b>1번·2번·3번</b>을 정해요. 방마다 <b>설명 담당</b>이 바뀌어요.</li><li>설명 담당이 풀이를 설명하고, 팀원 모두가 동의하면 정답을 입력해요.</li><li>💡 힌트를 열면 팀 XP <b>-3점</b> (선생님이 기록해요)</li><li>틀려도 괜찮아요. 다시 생각해서 도전!</li><li>풀이 과정은 <b>탐험 여권 4관문</b>에 적어요.</li></ul><br>
+  <input id="team" placeholder="탐험대 이름" maxlength="15"><br><br><input id="members" placeholder="팀원 학번 3~4명 (예: 10301, 10302, 10303)" style="width:420px;font-size:18px"><br><span style="font-size:14px;color:#667">팀원 학번을 적으면 모두의 기록에 방탈출 결과가 남아요.</span><br><br><button class="btn go" onclick="begin()">🚪 탈출 시작!</button></div>`;locks();
+}
+function begin(){const t=document.getElementById("team").value.trim();if(!t){alert("탐험대 이름을 입력하세요!");return;}S.team=t;S.members=(document.getElementById("members").value.match(/\d{4,6}/g)||[]);S.start=Date.now();show();report();}
+function show(){
+  const i=S.room,r=R[i];locks();
+  document.getElementById("stage").innerHTML=`<span class="room-tag">${r.tag}</span><h2>${r.t}</h2>
+   <div class="who">🎤 이 방 <b>설명 담당: ${(i%((S.members||[]).length===4?4:3))+1}번 팀원</b> — 정답을 입력하기 전에 팀에게 풀이를 설명해요. 선생님이 물어볼 수도 있어요!</div>
+   <div class="story">${r.story}</div>${r.body()}
+   <div class="q">❓ ${r.q}</div>
+   <div class="ansrow"><input id="ans" autocomplete="off" placeholder="정답"><button class="btn go" onclick="check()">🔑 열기</button><button class="btn hint" onclick="hint()">💡 힌트 (-3 XP)</button></div>
+   <div class="msg" id="msg"></div><div class="hintbox" id="hb">💡 ${r.hint}</div>`;
+  r.init&&r.init();
+  const a=document.getElementById("ans");a.focus();a.onkeydown=e=>{if(e.key==="Enter")check();};
+}
+function hint(){const hb=document.getElementById("hb");if(hb.style.display!=="block"){S.hints++;hb.style.display="block";report();}}
+function check(){
+  const a=document.getElementById("ans"),m=document.getElementById("msg");
+  if(!a.value.trim())return;
+  if(H(a.value)===R[S.room].a){
+    S.open[S.room]=true;m.style.color="#1e8449";m.textContent="🔓 철컥! 문이 열렸어요!";locks();
+    setTimeout(()=>{S.room++;S.room<R.length?(show(),report()):finish();},900);
+  }else{
+    S.wrong++;m.style.color="#c0392b";m.textContent="🔒 자물쇠가 꿈쩍도 안 해요. 다시 생각해 보세요!";
+    const c=document.getElementById("stage");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");a.select();
+  }
+}
+function finish(){
+  S.end=S.end||Date.now();locks();report();
+  document.getElementById("meta").textContent=`팀: ${S.team} · 탈출 완료`;
+  document.getElementById("stage").innerHTML=`<div class="cert"><div style="font-size:60px">🏆</div><div class="big">${S.team} 탐험대 탈출 성공!</div>
+  <p class="story">탈출 시간 <b>${fmt(S.end-S.start)}</b> · 힌트 <b>${S.hints}회</b> · 오답 시도 <b>${S.wrong}회</b><br>${new Date().toLocaleString("ko-KR")}</p>
+  <p class="story">🎖️ 이 화면을 선생님께 보여주고 <b>🦫 사고력 챌린저 배지</b>를 받으세요!<br>그리고 여권에 <b>가장 어려웠던 방과 우리 팀의 풀이 전략</b>을 적어요.</p></div>`;
+}
+const P=(window.parent&&window.parent!==window)?window.parent:null;
+function report(){try{if(P&&P.escSave)P.escSave({team:S.team,members:S.members||[],room:S.room,open:S.open,hints:S.hints,wrong:S.wrong,elapsed:(S.end||Date.now())-S.start,finished:!!S.end,endAt:S.end?new Date(S.end).toISOString():null});}catch(e){}}
+const SV=P&&P.escSaved;
+if(SV&&SV.team){Object.assign(S,{team:SV.team,members:SV.members||[],room:SV.room||0,open:SV.open||[],hints:SV.hints||0,wrong:SV.wrong||0});S.start=Date.now()-(SV.elapsed||0);if(SV.finished){S.end=S.start+(SV.elapsed||0);finish();}else show();}
+else intro();
+</script>
+</body>
+</html>
